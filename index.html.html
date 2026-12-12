@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="az" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bakı Biznes Universiteti - Elektron Jurnal & LMS Portal</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f3ff',
+                            100: '#e1e7fe',
+                            500: '#4f46e5',
+                            600: '#4338ca',
+                            700: '#3730a3',
+                            800: '#312e81',
+                            900: '#1e1b4b',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- FontAwesome Icons & Google Fonts Inter -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Firebase Modules & Cloud Initialization -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.initCloudSync = async function() {
+            try {
+                if (typeof __firebase_config === 'undefined') return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                const currentAppId = typeof __app_id !== 'undefined' ? __app_id : 'bbu-portal-app';
+                window.cloudDocRef = doc(db, 'artifacts', currentAppId, 'public', 'data', 'portalShared', 'mainState');
+                window.cloudDb = db;
+                window.cloudAuth = auth;
+
+                onSnapshot(window.cloudDocRef, (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (typeof window.applyRemoteState === 'function') {
+                            window.applyRemoteState(data, true);
+                        }
+                    }
+                }, (err) => console.warn("Cloud listener fallback:", err));
+            } catch (e) {
+                console.warn("Cloud sync fallback active:", e);
+            }
+        };
+
+        window.onload = function() {
+            if (window.initCloudSync) window.initCloudSync();
+        };
+    </script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .active-tab { background-color: #f0f3ff; color: #4338ca; font-weight: 800; border-bottom: 2px solid #4338ca; }
+    </style>
+</head>
+<body class="h-full text-slate-800 bg-slate-100 flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col space-y-3 pointer-events-none"></div>
+
+    <div id="loginScreen" class="fixed inset-0 z-40 bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-8 border border-slate-100">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-brand-600 rounded-2xl flex items-center justify-center text-white text-3xl mx-auto shadow-lg shadow-brand-500/30 mb-4">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Bakı Biznes Universiteti</h1>
+                <p class="text-xs text-slate-500 mt-1">Tələbə Və Müəllim İnformasiya Sistemi (Portal v3.0)</p>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">İstifadəçi Adı</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i class="fa-solid fa-user text-sm"></i>
+                        </span>
+                        <input type="text" id="loginUsername" required placeholder="Tələbə adı və ya teacher" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Şifrə</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i class="fa-solid fa-lock text-sm"></i>
+                        </span>
+                        <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition">
+                    </div>
+                </div>
+
+                <div id="loginError" class="hidden p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-600 text-center font-semibold">
+                    İstifadəçi adı və ya şifrə yanlışdır! (Şifrə: 123)
+                </div>
+
+                <button type="submit" class="w-full py-3.5 bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-bold rounded-xl text-sm shadow-lg shadow-brand-600/30 transition duration-150">
+                    Sistemə Daxil Ol <i class="fa-solid fa-arrow-right-to-bracket ml-2"></i>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-6 border-t border-slate-100 text-center">
+                <p class="text-xs text-slate-400 mb-2 font-medium">Sürətli Giriş Məlumatları (Şifrə: 123):</p>
+                <div class="flex flex-col sm:flex-row justify-center gap-2 items-center">
+                    <select id="quickStudentSelect" onchange="quickFillStudent(this.value)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700 transition outline-none border border-slate-200 w-full sm:w-auto">
+                        <option value="">👨‍🎓 Tələbə Hesabı Seçin (13 Tələbə)...</option>
+                        <option value="Kərimov Tuncay">👨‍🎓 Kərimov Tuncay (20228190)</option>
+                        <option value="Əliyev Əli">👨‍🎓 Əliyev Əli (20228191)</option>
+                        <option value="Məhərrəmova Zəhra">👩‍🎓 Məhərrəmova Zəhra (20228192)</option>
+                        <option value="Meşədibəyli Jalə">👩‍🎓 Meşədibəyli Jalə (20228193)</option>
+                        <option value="Məmmədli Nurlan">👨‍🎓 Məmmədli Nurlan (20228194)</option>
+                        <option value="Məmmədova Aytac">👩‍🎓 Məmmədova Aytac (20228195)</option>
+                        <option value="Məmmədova Zəhra">👩‍🎓 Məmmədova Zəhra (20228196)</option>
+                        <option value="Məmmədova Səidə">👩‍🎓 Məmmədova Səidə (20228197)</option>
+                        <option value="Məmmədov Sərtac">👨‍🎓 Məmmədov Sərtac (20228198)</option>
+                        <option value="Məmmədzadə Nicat">👨‍🎓 Məmmədzadə Nicat (20228199)</option>
+                        <option value="Məmmədzadə Pənah">👨‍🎓 Məmmədzadə Pənah (20228200)</option>
+                        <option value="Məsimova Lalə">👩‍🎓 Məsimova Lalə (20228201)</option>
+                        <option value="Müzəfərli Maya">👩‍🎓 Müzəfərli Maya (20228202)</option>
+                    </select>
+
+                    <button type="button" onclick="quickFill('teacher')" class="w-full sm:w-auto px-4 py-2 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-xl text-xs font-bold text-brand-700 transition">
+                        👨‍🏫 Müəllim: teacher / 123
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="appWorkspace" class="hidden min-h-screen flex flex-col">
+        <header class="bg-brand-900 text-white sticky top-0 z-30 shadow-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-brand-500 rounded-xl flex items-center justify-center text-white text-xl shadow-md">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-extrabold text-sm sm:text-base leading-tight tracking-tight">BBU PORTAL</h2>
+                        <p class="text-[10px] text-brand-100/70 font-medium hidden sm:block">Tələbə & Müəllim İnformasiya Sistemi</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <!-- Notification Bell Dropdown Button -->
+                    <div class="relative">
+                        <button onclick="toggleNotificationDropdown()" class="p-2.5 bg-brand-800 hover:bg-brand-700 rounded-xl text-white text-xs font-bold transition flex items-center justify-center relative" title="Bildirişlər">
+                            <i class="fa-solid fa-bell text-base"></i>
+                            <span id="notifBadge" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center border-2 border-brand-900">0</span>
+                        </button>
+
+                        <div id="notificationDropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 text-slate-800 p-4 space-y-3">
+                            <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                                <h4 class="font-extrabold text-xs text-slate-900 flex items-center space-x-1.5">
+                                    <i class="fa-solid fa-bell text-brand-600"></i>
+                                    <span>Bildirişlər Mərkəzi</span>
+                                </h4>
+                                <button onclick="markAllNotificationsRead()" class="text-[10px] text-brand-600 font-bold hover:underline">Hamısını oxunmuş et</button>
+                            </div>
+
+                            <div id="notificationList" class="space-y-2 max-h-72 overflow-y-auto custom-scroll">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User Profile Badge -->
+                    <div class="flex items-center space-x-3 bg-brand-800/80 border border-brand-700/60 rounded-2xl p-1.5 pl-3">
+                        <img id="navAvatar" src="" alt="Avatar" class="w-8 h-8 rounded-xl object-cover ring-2 ring-brand-500">
+                        <div class="text-left pr-2">
+                            <h4 id="navUserName" class="text-xs font-bold leading-tight">...</h4>
+                            <p id="navUserRole" class="text-[10px] text-brand-100/80">...</p>
+                        </div>
+
+                        <button id="kafedraSwitchBtn" onclick="toggleKafedra()" title="Kafedranı Dəyiş" class="hidden p-2 bg-brand-700 hover:bg-brand-600 rounded-xl text-white text-xs transition flex items-center justify-center">
+                            <i class="fa-solid fa-arrows-up-down text-sm"></i>
+                        </button>
+                    </div>
+
+                    <button onclick="handleLogout()" class="p-2.5 bg-rose-500/20 hover:bg-rose-600 text-rose-200 hover:text-white rounded-xl text-xs font-bold transition flex items-center space-x-1" title="Çıxış">
+                        <i class="fa-solid fa-power-off"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            
+            <div id="studentSection" class="hidden space-y-6">
+                
+                <!-- Student Hero Banner -->
+                <div class="bg-gradient-to-r from-brand-900 via-brand-800 to-indigo-900 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
+                    <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+                        <div class="flex items-center space-x-5">
+                            <img id="studentProfileAvatar" src="" alt="Tələbə Avatar" class="w-20 h-20 rounded-2xl object-cover ring-4 ring-white/20 shadow-xl">
+                            <div>
+                                <div class="flex items-center space-x-2 mb-1">
+                                    <h1 class="text-2xl font-black" id="studentHeroName">...</h1>
+                                    <span id="studentExamEligibilityBadge" class="px-2.5 py-0.5 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold rounded-full">
+                                        <i class="fa-solid fa-circle-check mr-1"></i> İmtahana Buraxılır
+                                    </span>
+                                </div>
+                                <p class="text-xs text-brand-100/90 font-medium" id="studentHeroSub">İxtisas: Biznesin İdarə Edilməsi | Kurs: 3 | Qrup: 723C</p>
+                                <p class="text-[11px] text-brand-100/70 mt-1">Tədris ili: 2025/2026 (Yaz Semestri) • <span class="text-amber-300 font-bold"><i class="fa-solid fa-clock mr-1"></i>Növbəti dərs: İT (Otaq 304 - 45 dəq sonra)</span></p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center space-x-4 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/10">
+                            <div class="text-center px-3 border-r border-white/10">
+                                <span class="block text-[10px] uppercase font-bold text-brand-100">Ümumi ÜOMG</span>
+                                <span class="text-2xl font-extrabold text-emerald-400" id="studentGpaDisplay">85.4 / 100</span>
+                            </div>
+                            <div class="text-center px-3">
+                                <span class="block text-[10px] uppercase font-bold text-brand-100">Qazanılan Kredit</span>
+                                <span class="text-2xl font-extrabold text-amber-300">142 ECTS</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Student Navigation Tabs -->
+                <div class="bg-white rounded-2xl p-2 border border-slate-200 shadow-sm overflow-x-auto custom-scroll">
+                    <nav class="flex space-x-2 min-w-max">
+                        <button onclick="switchTab('tabCari')" id="btnTabCari" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2 active-tab">
+                            <i class="fa-solid fa-book-open text-brand-600"></i>
+                            <span>Cari Fənlər</span>
+                        </button>
+                        <button onclick="switchTab('tabCedvel')" id="btnTabCedvel" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-calendar-days text-indigo-500"></i>
+                            <span>Dərs Cədvəli</span>
+                        </button>
+                        <button onclick="switchTab('tabKecilmis')" id="btnTabKecilmis" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                            <span>Keçilmiş Fənlər</span>
+                        </button>
+                        <button onclick="switchTab('tabGelecek')" id="btnTabGelecek" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-calendar-plus"></i>
+                            <span>Gələcək Fənlər</span>
+                        </button>
+                        <button onclick="switchTab('tabKesr')" id="btnTabKesr" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+                            <span>Kəsr Fənləri & Ödəniş</span>
+                            <span class="bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">2</span>
+                        </button>
+                        <button onclick="switchTab('tabSecme')" id="btnTabSecme" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-list-check text-emerald-600"></i>
+                            <span>Seçmə Fənlər</span>
+                        </button>
+                        <button onclick="switchTab('tabKollokvium')" id="btnTabKollokvium" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-pen-to-square text-amber-500"></i>
+                            <span>Kollokvium Nəticələri</span>
+                        </button>
+                        <button onclick="switchTab('tabQuizzes')" id="btnTabQuizzes" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-vial-circle-check text-purple-600"></i>
+                            <span>Onlayn Testlər (Quiz)</span>
+                        </button>
+                        <button onclick="switchTab('tabTapsiriq')" id="btnTabTapsiriq" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-file-arrow-up text-sky-600"></i>
+                            <span>Materiallar & Tapşırıqlar</span>
+                        </button>
+                        <button onclick="switchTab('tabTeqaiud')" id="btnTabTeqaiud" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-award text-amber-500"></i>
+                            <span>Təqaüd Kalkulyatoru</span>
+                        </button>
+                        <button onclick="switchTab('tabArayis')" id="btnTabArayis" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-file-pdf text-rose-500"></i>
+                            <span>Arayış & Transkript</span>
+                        </button>
+                        <button onclick="switchTab('tabApellyasiya')" id="btnTabApellyasiya" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-gavel text-indigo-600"></i>
+                            <span>Apellyasiya & Müraciət</span>
+                        </button>
+                        <button onclick="switchTab('tabTeqvim')" id="btnTabTeqvim" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-calendar-check text-cyan-600"></i>
+                            <span>Təqvim & Elanlar</span>
+                        </button>
+                        <button onclick="switchTab('tabChat')" id="btnTabChat" class="tab-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-comments text-purple-600"></i>
+                            <span>Müəllimlə Çat</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <div id="tabContentArea">
+                    <!-- Tab 1: Current Courses -->
+                    <div id="tabCari" class="tab-panel space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 text-base">Cari Semestr Fənləriniz (Yaz Semestri)</h3>
+                            <p class="text-xs text-slate-500 hidden sm:block">Ətraflı silabus, dərs mövzuları və PDF-lər üçün fənn kartına klikləyin.</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="currentCoursesGrid"></div>
+                    </div>
+
+                    <!-- Tab 2: Class Schedule -->
+                    <div id="tabCedvel" class="tab-panel hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+                                <div>
+                                    <h3 class="font-bold text-sm text-slate-800">723C Qrupunun Həftəlik Dərs Cədvəli</h3>
+                                    <p class="text-xs text-slate-500">2025/2026 Tədris ili - Yaz Semestri</p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-5 gap-4" id="scheduleDaysGrid"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: Past Courses -->
+                    <div id="tabKecilmis" class="tab-panel hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden p-5">
+                            <h3 class="font-bold text-sm text-slate-800 mb-4">Əvvəlki Semestrlərdə Keçilmiş Fənlər (Transkript)</h3>
+                            <div class="overflow-x-auto custom-scroll">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200">
+                                        <tr>
+                                            <th class="p-3">#</th>
+                                            <th class="p-3">Fənnin Adı</th>
+                                            <th class="p-3">Semestr</th>
+                                            <th class="p-3 text-center">Kredit</th>
+                                            <th class="p-3 text-center">Yekun Bal</th>
+                                            <th class="p-3 text-center">Qiymət</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100" id="pastCoursesTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 4: Future Courses -->
+                    <div id="tabGelecek" class="tab-panel hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                            <h3 class="font-bold text-sm text-slate-800">Növbəti Semestrdə Tədris Olunacaq Fənlər</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="futureCoursesGrid"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 5: Retakes & Payment -->
+                    <div id="tabKesr" class="tab-panel hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+                            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+                                <div>
+                                    <h3 class="font-bold text-sm text-slate-800">Kəsr Fənləriniz Və İmtahan Ödənişləri</h3>
+                                    <p class="text-xs text-slate-500">Ödəniş etmək istədiyiniz fənləri seçib online ödəniş edə bilərsiniz.</p>
+                                </div>
+                            </div>
+                            <div class="space-y-3" id="retakeList"></div>
+                            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+                                <div>
+                                    <span class="text-xs text-slate-500 font-medium">Seçılmış Fənlər Üzrə Yekun Məbləğ:</span>
+                                    <h2 class="text-xl font-extrabold text-slate-900" id="selectedTotalPay">130 AZN</h2>
+                                </div>
+                                <button onclick="openPaymentModal()" class="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-credit-card"></i>
+                                    <span>Seçilmiş Fənləri Kartla Ödə</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 6: Elective Courses -->
+                    <div id="tabSecme" class="tab-panel hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h3 class="font-bold text-sm text-slate-800">Növbəti Semestr Üçün Seçmə Fənlər</h3>
+                                    <p class="text-xs text-slate-500">Kredit limitinə uyğun olaraq istədiyiniz seçmə fənləri qeyd edin.</p>
+                                </div>
+                            </div>
+                            <div class="space-y-3" id="electiveCoursesList"></div>
+                            <div class="mt-6 pt-4 border-t border-slate-100 flex justify-end">
+                                <button onclick="window.showToast('Təsdiqləndi', 'Seçmə fənni qeydə alındı!')" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl transition shadow-md">
+                                    Seçimləri Təsdiqlə Və Göndər
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 7: Colloquium Results -->
+                    <div id="tabKollokvium" class="tab-panel hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden p-5 space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                                <div>
+                                    <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                                        <i class="fa-solid fa-pen-to-square text-amber-500"></i>
+                                        <span>Cari Semestr Kollokvium Qiymətləndirməsi</span>
+                                    </h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">Müəllim tərəfindən daxil olunmuş semestr içi kollokvium ballarınız</p>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto custom-scroll">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                        <tr>
+                                            <th class="p-3">Fənnin Adı</th>
+                                            <th class="p-3">Müəllim</th>
+                                            <th class="p-3 text-center">Kollokvium 1</th>
+                                            <th class="p-3 text-center">Kollokvium 2</th>
+                                            <th class="p-3 text-center">Kollokvium 3</th>
+                                            <th class="p-3 text-center">Ortalama Bal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100" id="studentKollokviumTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Online Quizzes Tab -->
+                    <div id="tabQuizzes" class="tab-panel hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+                            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+                                <div>
+                                    <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                                        <i class="fa-solid fa-vial-circle-check text-purple-600"></i>
+                                        <span>Fənn Üzrə Onlayn Testlər Və Quizlər</span>
+                                    </h3>
+                                    <p class="text-xs text-slate-500">Müəllimlər tərəfindən hazırlanmış hazırlıq testlərini buradan həll edin.</p>
+                                </div>
+                            </div>
+                            <div id="studentQuizList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 8: Materials & Homeworks -->
+                    <div id="tabTapsiriq" class="tab-panel hidden space-y-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                                <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                                    <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                                        <i class="fa-solid fa-file-pdf text-rose-600"></i>
+                                        <span>Dərs Mühazirələri Və PDF Materiallar</span>
+                                    </h3>
+                                    <span class="text-[10px] font-bold bg-rose-50 text-rose-600 px-2.5 py-1 rounded-full border border-rose-200">Müəllim Materialları</span>
+                                </div>
+                                <div class="space-y-3" id="studentPdfList"></div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                                <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                                    <i class="fa-solid fa-upload text-brand-600"></i>
+                                    <span>Sərbəst İş Və Tapşırıq Göndərilməsi</span>
+                                </h3>
+                                <form onsubmit="handleStudentHomeworkSubmit(event)" class="space-y-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Təqdimat / İş Növü</label>
+                                        <select id="hwTypeSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 font-bold focus:ring-2 focus:ring-brand-500 outline-none">
+                                            <option value="Sərbəst İş (PDF)">📄 Sərbəst İş (PDF Formatında)</option>
+                                            <option value="Ev Tapşırığı">📚 Ev Tapşırığı / Məşğələ</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Fənni Seçin</label>
+                                        <select id="hwSubjectSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none">
+                                            <option value="İnformasiya texnologiyaları(İxtisas üzrə)">İnformasiya texnologiyaları(İxtisas üzrə)</option>
+                                            <option value="Beynəlxalq biznes">Beynəlxalq biznes</option>
+                                            <option value="Audit">Audit</option>
+                                            <option value="Yumşaq bacarıqlar">Yumşaq bacarıqlar</option>
+                                            <option value="Əməliyyatların idarə edilməsi">Əməliyyatların idarə edilməsi</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Mövzu Adı</label>
+                                        <input type="text" id="hwTitleInput" required placeholder="Məs: Sərbəst İş 1 PDF" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">PDF / Faylı Əlavə Et</label>
+                                        <input type="file" id="hwFileInput" required class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700">
+                                    </div>
+                                    <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-xl text-xs transition shadow-sm flex items-center justify-center space-x-2">
+                                        <i class="fa-solid fa-paper-plane"></i>
+                                        <span>Sərbəst İşi Müəllimə Göndər</span>
+                                    </button>
+                                </form>
+
+                                <!-- Teacher Feedback on Submitted Assignments -->
+                                <div class="pt-4 border-t border-slate-100">
+                                    <h4 class="text-xs font-bold text-slate-800 mb-2 flex items-center space-x-1.5">
+                                        <i class="fa-solid fa-comment-dots text-indigo-600"></i>
+                                        <span>Müəllimin Sərbəst İşlərinizə Rəyləri:</span>
+                                    </h4>
+                                    <div id="studentFeedbackList" class="space-y-2 text-xs"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 9: Scholarship Calculator -->
+                    <div id="tabTeqaiud" class="tab-panel hidden space-y-6">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+                            <h3 class="font-extrabold text-slate-900 text-base flex items-center space-x-2">
+                                <i class="fa-solid fa-award text-amber-500 text-lg"></i>
+                                <span>Təqaüd Kalkulyatoru Və Əlaçı Hədəf Kalkulyatoru</span>
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="scholarshipStatusCard"></div>
+                            
+                            <!-- Interactive Exam Target Simulator -->
+                            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
+                                <h4 class="font-bold text-xs text-slate-800 flex items-center space-x-2">
+                                    <i class="fa-solid fa-calculator text-brand-600"></i>
+                                    <span>İmtahan Balı İlə Əlaçı Təqaüdü Hesablayıcısı</span>
+                                </h4>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Giriş Balınız (Maks 50)</label>
+                                        <input type="number" id="calcEntrancePts" value="43" min="0" max="50" oninput="calculateScholarshipTarget()" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-bold outline-none focus:ring-2 focus:ring-brand-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ehtimal Olunan İmtahan Balınız (Maks 50)</label>
+                                        <input type="number" id="calcExamPts" value="48" min="0" max="50" oninput="calculateScholarshipTarget()" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-bold outline-none focus:ring-2 focus:ring-brand-500">
+                                    </div>
+                                </div>
+                                <div id="calcTargetResult" class="p-3 bg-brand-50 border border-brand-200 rounded-xl text-xs font-bold text-brand-900">
+                                    Hesablanır...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 10: Certificates & Transcript -->
+                    <div id="tabArayis" class="tab-panel hidden space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                                <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                                    <i class="fa-solid fa-file-signature text-brand-600"></i>
+                                    <span>Tələbə Arayışı Sifarişi</span>
+                                </h3>
+                                <form onsubmit="generateStudentCertificate(event)" class="space-y-3">
+                                    <input type="text" id="certTargetInput" required placeholder="Arayışın verildiyi qurum (Məs: Təhsil Nazirliyi)" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs outline-none">
+                                    <button type="submit" class="w-full py-3 bg-brand-600 text-white font-bold rounded-xl text-xs shadow-md">QR Arayış Endir</button>
+                                </form>
+                            </div>
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                                <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                                    <i class="fa-solid fa-file-pdf text-rose-600"></i>
+                                    <span>Akademik Transkript (PDF)</span>
+                                </h3>
+                                <button onclick="downloadOfficialTranscript()" class="w-full py-3 bg-rose-600 text-white font-bold rounded-xl text-xs shadow-md">Transkripti Yüklə</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 11: Appeals -->
+                    <div id="tabApellyasiya" class="tab-panel hidden space-y-6">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+                            <h3 class="font-extrabold text-slate-900 text-sm">Apellyasiya Müraciəti</h3>
+                            <form onsubmit="handleAppealSubmit(event)" class="space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <select id="appealCourseSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold outline-none">
+                                        <option value="İnformasiya texnologiyaları(İxtisas üzrə)">İnformasiya texnologiyaları(İxtisas üzrə)</option>
+                                        <option value="Beynəlxalq biznes">Beynəlxalq biznes</option>
+                                        <option value="Audit">Audit</option>
+                                        <option value="Yumşaq bacarıqlar">Yumşaq bacarıqlar</option>
+                                    </select>
+                                    <select id="appealTypeSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold outline-none">
+                                        <option value="Kollokvium 1">Kollokvium 1</option>
+                                        <option value="Kollokvium 2">Kollokvium 2</option>
+                                        <option value="Kollokvium 3">Kollokvium 3</option>
+                                    </select>
+                                </div>
+                                <textarea id="appealReasonInput" required rows="3" placeholder="Müraciət səbəbiniz..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs outline-none"></textarea>
+                                <button type="submit" class="px-6 py-3 bg-indigo-600 text-white font-bold rounded-xl text-xs shadow-md">Müraciəti Göndər</button>
+                            </form>
+                            <div id="appealHistoryList" class="space-y-2 pt-3"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 12: Calendar & Announcements -->
+                    <div id="tabTeqvim" class="tab-panel hidden space-y-6">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                            <h3 class="font-bold text-sm text-slate-800">2025/2026 Semestr Akademik Təqvimi</h3>
+                            <div class="p-3 bg-cyan-50 border border-cyan-100 rounded-xl flex justify-between text-xs">
+                                <span class="font-bold text-slate-800">1-ci Kollokvium Mərhələsi</span>
+                                <span class="text-cyan-800 font-extrabold">20 - 25 Oktyabr 2025</span>
+                            </div>
+                            <div class="p-3 bg-amber-50 border border-amber-100 rounded-xl flex justify-between text-xs">
+                                <span class="font-bold text-slate-800">2-ci Kollokvium Mərhələsi</span>
+                                <span class="text-amber-800 font-extrabold">24 - 29 Noyabr 2025</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 13: Student-Teacher Chat -->
+                    <div id="tabChat" class="tab-panel hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                            <h3 class="font-bold text-sm text-slate-800">Daxilî Mesajlaşma (Tələbə-Müəllim Chat)</h3>
+                            <div id="chatMessagesBox" class="h-64 bg-slate-50 rounded-2xl p-4 border border-slate-200 overflow-y-auto custom-scroll space-y-3 text-xs"></div>
+                            <form onsubmit="handleSendChatMessage(event)" class="flex gap-2">
+                                <input type="text" id="chatInputText" required placeholder="Mesajınızı yazın..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none">
+                                <button type="submit" class="px-5 py-3 bg-purple-600 text-white font-bold rounded-xl text-xs">Göndər</button>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div id="teacherSection" class="hidden space-y-6">
+                
+                <div class="bg-slate-900 rounded-3xl p-6 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="flex items-center space-x-5">
+                        <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&h=150&fit=crop&crop=faces" alt="Zəkizadə Seyidmahir" class="w-20 h-20 rounded-2xl object-cover ring-4 ring-white/10 shadow-xl">
+                        <div>
+                            <div class="flex items-center space-x-2 mb-1">
+                                <h1 class="text-2xl font-black">Zəkizadə Seyidmahir</h1>
+                                <span class="px-2.5 py-0.5 bg-brand-500/20 border border-brand-400/30 text-brand-300 text-[10px] font-bold rounded-full">Müəllim</span>
+                            </div>
+                            <p id="teacherDeptName" class="text-xs text-slate-300 font-medium">Bakı Biznes Universiteti - İnformasiya Texnologiyaları və Biznesin təşkili və bələdiyyə idarə etməsi kafedrası</p>
+                            <p class="text-[11px] text-slate-400 mt-1">Tədris olunan Qruplar: <span class="text-brand-300 font-bold">723C</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <h3 class="font-bold text-slate-800 text-sm">Tədris Etdiyiniz Fənlər Və Qruplar</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="teacherCoursesGrid"></div>
+                </div>
+
+                <div id="teacherCourseWorkspace" class="hidden bg-white rounded-3xl border border-slate-200 shadow-xl p-6 space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider text-brand-600 font-extrabold" id="workspaceDeptLabel">KAFEDRA</span>
+                            <h2 class="text-xl font-extrabold text-slate-900" id="workspaceCourseTitle">...</h2>
+                            <p class="text-xs text-slate-500" id="workspaceCourseSub">...</p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 bg-slate-100 p-1.5 rounded-2xl">
+                            <button onclick="switchTeacherTab('teacherTabJournal')" id="btnTeacherTabJournal" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-white transition bg-white shadow-sm">
+                                <i class="fa-solid fa-address-book text-brand-600 mr-1"></i> 1. Jurnal & Davamiyyət
+                            </button>
+                            <button onclick="switchTeacherTab('teacherTabAnalytics')" id="btnTeacherTabAnalytics" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-white transition">
+                                <i class="fa-solid fa-chart-pie text-emerald-600 mr-1"></i> 2. Davamiyyət Analitikası
+                            </button>
+                            <button onclick="switchTeacherTab('teacherTabSyllabus')" id="btnTeacherTabSyllabus" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-white transition">
+                                <i class="fa-solid fa-list-ol text-indigo-600 mr-1"></i> 3. Dərs Mövzuları
+                            </button>
+                            <button onclick="switchTeacherTab('teacherTabHomeworks')" id="btnTeacherTabHomeworks" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-white transition">
+                                <i class="fa-solid fa-file-pdf text-rose-600 mr-1"></i> 4. Sərbəst İşlər (PDF)
+                            </button>
+                            <button onclick="switchTeacherTab('teacherTabTeacherKollokvium')" id="btnTeacherTabTeacherKollokvium" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-white transition">
+                                <i class="fa-solid fa-pen-to-square text-amber-500 mr-1"></i> 5. Kollokvium
+                            </button>
+                            <button onclick="switchTeacherTab('teacherTabAnnounce')" id="btnTeacherTabAnnounce" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-white transition">
+                                <i class="fa-solid fa-bullhorn text-sky-600 mr-1"></i> 6. Qrupa Elan Ver
+                            </button>
+                            <button onclick="switchTeacherTab('teacherTabRisk')" id="btnTeacherTabRisk" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-white transition">
+                                <i class="fa-solid fa-triangle-exclamation text-rose-500 mr-1"></i> 7. Riskli Tələbələr
+                            </button>
+                            <button onclick="switchTeacherTab('teacherTabExport')" id="btnTeacherTabExport" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-white transition">
+                                <i class="fa-solid fa-file-excel text-emerald-600 mr-1"></i> 8. İxrac (PDF/Excel)
+                            </button>
+                            <button onclick="switchTeacherTab('teacherTabQuizBuilder')" id="btnTeacherTabQuizBuilder" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-white transition">
+                                <i class="fa-solid fa-vial-circle-check text-purple-600 mr-1"></i> 9. Onlayn Test Yarat
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Tab Content 1: Journal -->
+                    <div id="teacherTabJournal" class="teacher-panel-content space-y-4">
+                        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-xs font-bold text-slate-700">Hamıya Tətbiq Et:</span>
+                                    <select id="bulkAttendanceSelect" class="bg-white border border-slate-300 font-bold rounded-xl px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-brand-500">
+                                        <option value="">— Seçin —</option>
+                                        <option value="istirok">İştirak edir</option>
+                                        <option value="qayib">Qayıb</option>
+                                    </select>
+                                    <button onclick="applyBulkAttendance()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl transition shadow-sm">
+                                        Tətbiq Et
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button onclick="saveTeacherJournal()" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl transition shadow-md flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span>Jurnalı Yadda Saxla</span>
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto custom-scroll border border-slate-200 rounded-2xl">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3.5">Tələbə (İD)</th>
+                                        <th class="p-3.5 text-center">
+                                            <div class="flex items-center justify-center space-x-1">
+                                                <span>Davamiyyət (</span>
+                                                <select id="teacherAttendanceDateSelect" class="bg-white border border-slate-300 rounded-lg text-xs font-bold px-1.5 py-0.5 outline-none">
+                                                    <!-- Dynamic dates -->
+                                                </select>
+                                                <span>)</span>
+                                            </div>
+                                        </th>
+                                        <th class="p-3.5 text-center">Ümumi Qayıb</th>
+                                        <th class="p-3.5 text-center">Seminar Balı (Max 30)</th>
+                                        <th class="p-3.5 text-center">Giriş Balı Total</th>
+                                        <th class="p-3.5 text-center">İmtahan Statusu</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100" id="teacherJournalTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Tab Content 2: Analytics -->
+                    <div id="teacherTabAnalytics" class="teacher-panel-content hidden space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                            <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-2xl">
+                                <span class="text-xs font-bold text-emerald-600">Qrupun Davamiyyət Faizi</span>
+                                <h3 class="text-2xl font-extrabold text-emerald-800 mt-1">92.4%</h3>
+                            </div>
+                            <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl">
+                                <span class="text-xs font-bold text-indigo-600">Orta Seminar Balı</span>
+                                <h3 class="text-2xl font-extrabold text-indigo-800 mt-1">21.5 / 30</h3>
+                            </div>
+                            <div class="bg-amber-50 border border-amber-100 p-4 rounded-2xl">
+                                <span class="text-xs font-bold text-amber-600">İmtahana Buraxılanlar</span>
+                                <h3 class="text-2xl font-extrabold text-amber-800 mt-1">12 / 13 Tələbə</h3>
+                            </div>
+                            <div class="bg-rose-50 border border-rose-100 p-4 rounded-2xl">
+                                <span class="text-xs font-bold text-rose-600">Kəsilmə Riski Olan</span>
+                                <h3 class="text-2xl font-extrabold text-rose-800 mt-1">1 Tələbə</h3>
+                            </div>
+                        </div>
+
+                        <!-- Class Grade Distribution Visualizer -->
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm">
+                            <h4 class="font-bold text-xs text-slate-800 flex items-center space-x-2">
+                                <i class="fa-solid fa-chart-column text-brand-600"></i>
+                                <span>723C Qrupunun Giriş Balı Paylanması (Təxmini)</span>
+                            </h4>
+                            <div class="space-y-2 text-xs">
+                                <div>
+                                    <div class="flex justify-between text-[11px] font-semibold">
+                                        <span>40 - 50 Bal arası (Əlaçı hədəfi):</span>
+                                        <span class="font-bold text-emerald-600">8 Tələbə (61%)</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mt-1">
+                                        <div class="bg-emerald-500 h-full rounded-full" style="width: 61%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[11px] font-semibold">
+                                        <span>30 - 39 Bal arası (Yaxşı):</span>
+                                        <span class="font-bold text-indigo-600">4 Tələbə (31%)</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mt-1">
+                                        <div class="bg-indigo-500 h-full rounded-full" style="width: 31%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[11px] font-semibold">
+                                        <span>17 - 29 Bal arası (Kafi/Buraxılan):</span>
+                                        <span class="font-bold text-amber-600">1 Tələbə (8%)</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mt-1">
+                                        <div class="bg-amber-500 h-full rounded-full" style="width: 8%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Tab Content 3: Syllabus -->
+                    <div id="teacherTabSyllabus" class="teacher-panel-content hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-sm">
+                            <h3 class="font-bold text-slate-800 text-xs flex items-center space-x-2">
+                                <i class="fa-solid fa-file-circle-plus text-brand-600 text-sm"></i>
+                                <span>Yeni Dərs Mövzusu Və PDF Material Yüklə</span>
+                            </h3>
+                            <form onsubmit="handleTeacherPdfUpload(event)" class="space-y-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Fənni Seçin</label>
+                                    <select id="teacherCourseSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-brand-500">
+                                        <option value="İnformasiya texnologiyaları(İxtisas üzrə)">İnformasiya texnologiyaları(İxtisas üzrə)</option>
+                                        <option value="Beynəlxalq biznes">Beynəlxalq biznes</option>
+                                        <option value="Audit">Audit</option>
+                                        <option value="Yumşaq bacarıqlar">Yumşaq bacarıqlar</option>
+                                        <option value="Əməliyyatların idarə edilməsi">Əməliyyatların idarə edilməsi</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Mövzu Nömrəsi və Adı</label>
+                                        <input type="text" id="teacherTopicTitle" required placeholder="Məs: Mövzu 3: Bulud Texnologiyaları" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs outline-none focus:ring-2 focus:ring-brand-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Qısa Təsvir / Qeyd</label>
+                                        <input type="text" id="teacherTopicDesc" placeholder="Məs: I hissə mühazirə slaydları" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs outline-none focus:ring-2 focus:ring-brand-500">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">PDF Faylı Seçin (İstəyə bağlı)</label>
+                                    <input type="file" id="teacherTopicPdfFile" accept=".pdf,.docx,.pptx" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 transition">
+                                </div>
+                                <button type="submit" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl transition shadow-md flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    <span>Mövzunu Əlavə Et Və Tələbələrə Göstər</span>
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm">
+                            <h3 class="font-bold text-slate-800 text-xs flex items-center space-x-2">
+                                <i class="fa-solid fa-folder-open text-amber-500 text-sm"></i>
+                                <span>Mövcud Dərs Mövzuları Və PDF Materialları</span>
+                            </h3>
+                            <div class="space-y-3" id="teacherSyllabusList"></div>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Tab Content 4: Homework Review & Feedback -->
+                    <div id="teacherTabHomeworks" class="teacher-panel-content hidden space-y-4">
+                        <h3 class="font-bold text-slate-800 text-xs mb-2">Tələbələr Tərəfindən Göndərilmiş Sərbəst İşlər Və Müəllim Rəyi</h3>
+                        <div class="overflow-x-auto custom-scroll border border-slate-200 rounded-2xl">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3.5">Tələbə</th>
+                                        <th class="p-3.5">Mövzu / Başlıq</th>
+                                        <th class="p-3.5">Tarix</th>
+                                        <th class="p-3.5 text-center">PDF Fayl</th>
+                                        <th class="p-3.5 text-center">Sərbəst İş Balı (Max 10)</th>
+                                        <th class="p-3.5">Müəllim Rəyi Və Şərhi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100" id="teacherSerbestIsTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Tab Content 5: Colloquium -->
+                    <div id="teacherTabTeacherKollokvium" class="teacher-panel-content hidden space-y-4">
+                        <div class="flex justify-between items-center bg-amber-50 p-4 rounded-2xl border border-amber-200">
+                            <div>
+                                <h3 class="font-bold text-xs text-amber-900">723C Qrupunun Kollokvium Qiymətləndirməsi</h3>
+                                <p class="text-[11px] text-amber-700">Hər kollokvium imtahanı üçün maksimum 10 bal daxil edin.</p>
+                            </div>
+                            <button onclick="saveTeacherKollokvium()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-md transition">
+                                <i class="fa-solid fa-floppy-disk mr-1"></i> Balları Yadda Saxla
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto custom-scroll border border-slate-200 rounded-2xl">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3.5">Tələbə (İD)</th>
+                                        <th class="p-3.5 text-center">Kollokvium 1 (Max 10)</th>
+                                        <th class="p-3.5 text-center">Kollokvium 2 (Max 10)</th>
+                                        <th class="p-3.5 text-center">Kollokvium 3 (Max 10)</th>
+                                        <th class="p-3.5 text-center">Ortalama Bal</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100" id="teacherKollokviumTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Tab Content 6: Group Announcement -->
+                    <div id="teacherTabAnnounce" class="teacher-panel-content hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                            <h3 class="font-bold text-slate-800 text-xs flex items-center space-x-2">
+                                <i class="fa-solid fa-bullhorn text-sky-600"></i>
+                                <span>723C Qrupuna Canlı Elan Göndərin</span>
+                            </h3>
+                            <form onsubmit="handleSendGroupAnnouncement(event)" class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Elanın Başlığı</label>
+                                    <input type="text" id="announceTitle" required placeholder="Məs: 2-ci Kollokvium Tarixi Haqqında" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Elan Mətni</label>
+                                    <textarea id="announceBody" required rows="3" placeholder="Tələbələrə mühüm məlumat..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs outline-none"></textarea>
+                                </div>
+                                <button type="submit" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-md">
+                                    723C Qrupuna Göndər
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Tab Content 7: At-Risk Students -->
+                    <div id="teacherTabRisk" class="teacher-panel-content hidden space-y-4">
+                        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between">
+                            <h4 class="font-extrabold text-xs text-rose-900">⚠️ Risk Qrupundakı Tələbələr (Qayıb Və Ya Giriş Balı Aşağı)</h4>
+                            <span class="text-xs font-extrabold bg-rose-600 text-white px-3 py-1 rounded-xl">1 Tələbə (Məmmədli Nurlan - 6 saat)</span>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Tab Content 8: Export -->
+                    <div id="teacherTabExport" class="teacher-panel-content hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                            <h3 class="font-bold text-slate-800 text-xs">Dekanlıq Üçün Cədvəl İxracı</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <button onclick="exportTeacherJournal('Excel')" class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-left font-bold text-xs text-emerald-900 hover:bg-emerald-100 transition">
+                                    <i class="fa-solid fa-file-excel mr-2 text-emerald-600"></i> Excel (.XLSX) İxrac Et
+                                </button>
+                                <button onclick="exportTeacherJournal('PDF')" class="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-left font-bold text-xs text-rose-900 hover:bg-rose-100 transition">
+                                    <i class="fa-solid fa-file-pdf mr-2 text-rose-600"></i> PDF İmza Vərəqi İxrac Et
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Tab Content 9: Quiz Builder -->
+                    <div id="teacherTabQuizBuilder" class="teacher-panel-content hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-sm">
+                            <h3 class="font-bold text-slate-800 text-xs flex items-center space-x-2">
+                                <i class="fa-solid fa-vial-circle-check text-purple-600"></i>
+                                <span>Tələbələr Üçün Yeni Onlayn Test Hazırla</span>
+                            </h3>
+                            <form onsubmit="handleCreateTeacherQuiz(event)" class="space-y-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Testin Adı Və Mövzusu</label>
+                                    <input type="text" id="quizTitleInput" required placeholder="Məs: İT İnfrastrukturu üzrə Mövzu Testi 1" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Sual Mətni</label>
+                                    <input type="text" id="quizQuestionInput" required placeholder="Məs: ERP sistemi nə üçün istifadə olunur?" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs outline-none">
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                    <input type="text" id="quizOpt1" required placeholder="A) Resursların İdarə Edilməsi (Düzgün)" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none">
+                                    <input type="text" id="quizOpt2" required placeholder="B) Şəkil Redaktəsi" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none">
+                                </div>
+                                <button type="submit" class="px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-md">
+                                    Testi Yayımla
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="courseModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="p-6 bg-slate-900 text-white flex justify-between items-center">
+                <div>
+                    <span id="modalCourseCode" class="text-[10px] font-bold text-brand-300 uppercase tracking-wider bg-brand-500/20 px-2.5 py-1 rounded-lg">FƏNN DETALLARI</span>
+                    <h2 id="modalCourseTitle" class="text-xl font-extrabold mt-1">...</h2>
+                    <p id="modalCourseTeacher" class="text-xs text-slate-300">...</p>
+                </div>
+                <button onclick="closeCourseModal()" class="w-9 h-9 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto custom-scroll space-y-6 flex-1">
+                <div>
+                    <h4 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-3">BAL VƏ QİYMƏTLƏNDİRMƏ BÖLGÜSÜ</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-center">
+                            <span class="block text-[10px] font-bold text-slate-400">Davamiyyət (Max 10)</span>
+                            <span id="modalAttendancePoints" class="text-lg font-black text-slate-800">0 Bal</span>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-center">
+                            <span class="block text-[10px] font-bold text-slate-400">Seminar (Max 30)</span>
+                            <span id="modalSeminarPoints" class="text-lg font-black text-slate-800">0 Bal</span>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-center">
+                            <span class="block text-[10px] font-bold text-slate-400">Sərbəst İş (Max 10)</span>
+                            <span id="modalSerbestPoints" class="text-lg font-black text-slate-800">0 Bal</span>
+                        </div>
+                        <div class="bg-brand-50 p-3.5 rounded-2xl border border-brand-200 text-center">
+                            <span class="block text-[10px] font-bold text-brand-600">Cəmi Giriş Balı</span>
+                            <span id="modalEntranceTotal" class="text-lg font-black text-brand-700">0 / 50 Bal</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2">
+                    <h4 class="text-xs font-bold text-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-calendar-check text-brand-600"></i>
+                        <span>Dərs vaxtı və otaq</span>
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+                        <div>
+                            <span class="text-slate-400 font-medium">Tədris Saatı:</span>
+                            <p class="font-bold text-slate-800" id="modalTotalHours">30 saat</p>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 font-medium">Dərs Günləri:</span>
+                            <p class="font-bold text-slate-800" id="modalDays">Bazar ertəsi & Cümə</p>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 font-medium">Qayıb Vəziyyəti:</span>
+                            <p class="font-bold text-rose-600" id="modalQayibStatus">2 / 8 saat</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">FƏNN MÖVZULARI VƏ SİLABUS (PDF MATERIALI)</h4>
+                        <span id="modalPdfCountBadge" class="text-[10px] font-bold bg-brand-50 text-brand-700 px-2.5 py-0.5 rounded-full border border-brand-200">0 Material</span>
+                    </div>
+                    <div id="modalSyllabusList" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF Reader Preview Modal -->
+    <div id="pdfViewerModal" class="fixed inset-0 z-50 bg-slate-900/90 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-3xl h-[85vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="p-4 bg-slate-900 text-white flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-file-pdf text-rose-500 text-xl"></i>
+                    <div>
+                        <h4 id="pdfViewerTitle" class="text-xs font-bold">PDF Mühazirə Sənədi</h4>
+                        <p id="pdfViewerFile" class="text-[10px] text-slate-400">fayl.pdf</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="window.showToast('PDF Endirildi', 'Sənəd uğurla cihazınıza saxlanıldı.')" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition">
+                        <i class="fa-solid fa-download mr-1"></i> Endir
+                    </button>
+                    <button onclick="closePdfViewerModal()" class="w-8 h-8 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 bg-slate-100 p-6 overflow-y-auto custom-scroll flex flex-col items-center justify-center">
+                <div class="bg-white w-full max-w-2xl p-8 rounded-2xl shadow-md border border-slate-200 space-y-4 text-slate-800">
+                    <div class="border-b border-slate-200 pb-4 text-center">
+                        <h2 class="text-lg font-black text-slate-900" id="pdfDocTitle">Mühazirə Materialı</h2>
+                        <p class="text-xs text-slate-500 mt-1">Bakı Biznes Universiteti - Tədris Resursları</p>
+                    </div>
+                    <div class="space-y-3 text-xs leading-relaxed text-slate-600">
+                        <p class="font-semibold text-slate-800">Dərs Xülasəsi Və Slayd Əlavəsi:</p>
+                        <p id="pdfDocBody">Bu material fənn üzrə əsas mövzuları, mühazirə slaydlarını, mühüm formulları və kollokviuma hazırlıq suallarını əhatə edir.</p>
+                        <div class="p-4 bg-brand-50 rounded-xl border border-brand-200 text-brand-900 space-y-1">
+                            <span class="font-extrabold block">📌 Tələbələr Üçün Qeyd:</span>
+                            <p class="text-[11px]">Mövzunun sonunda yerləşən suallara cavab hazırlayaraq növbəti seminar dərsində iştirak etməyiniz xahiş olunur.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 border border-slate-100">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="font-extrabold text-slate-900 text-base">Kəsr İmtahanı Ödənişi</h3>
+                <button onclick="closePaymentModal()" class="text-slate-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handlePaymentSubmit(event)" class="space-y-4">
+                <input type="text" required placeholder="Kart Sahibi" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-bold uppercase outline-none">
+                <input type="text" required placeholder="4127 •••• •••• 8819" maxlength="19" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-bold outline-none">
+                <button type="submit" class="w-full py-3.5 bg-emerald-600 text-white font-bold rounded-xl text-xs">Ödənişi Təsdiqlə</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        window.currentUserRole = null;
+        window.currentKafedraIndex = 0;
+        window.activeStudentObj = null;
+
+        // Pre-populated demo PDF syllabus topics for all courses
+        window.teacherSyllabusPdfs = [
+            { id: 101, topic: "Mövzu 1: Müasir İT İnfrastrukturu Və Biznes Sistemləri", desc: "I hissə mühazirə slaydları və arxitektura diaqramları", fileName: "IT_Infrastruktur_Movzu1.pdf", course: "İnformasiya texnologiyaları(İxtisas üzrə)", date: "15 Sent 2025" },
+            { id: 102, topic: "Mövzu 2: Korporativ ERP Və CRM Proqram Təminatları", desc: "SAP və Oracle ERP sistemlərinin praktiki müqayisəsi", fileName: "ERP_CRM_Systems_Movzu2.pdf", course: "İnformasiya texnologiyaları(İxtisas üzrə)", date: "22 Sent 2025" },
+            { id: 103, topic: "Mövzu 3: Bulud Texnologiyaları Və Məlumat Təhlükəsizliyi", desc: "AWS, Azure bulud servisləri və kibertəhlükəsizlik əsasları", fileName: "Cloud_Security_Movzu3.pdf", course: "İnformasiya texnologiyaları(İxtisas üzrə)", date: "29 Sent 2025" },
+            { id: 104, topic: "Mövzu 1: Beynəlxalq Biznes Mühiti Və Ticarət Prinsipləri", desc: "Qlobal ticarət təşkilatı və idxal-ixrac mexanizmləri", fileName: "Beynelxalq_Biznes_Movzu1.pdf", course: "Beynəlxalq biznes", date: "16 Sent 2025" },
+            { id: 105, topic: "Mövzu 2: Xarici İnvestisiyalar Və Transmilli Şirkətlər", desc: "TNC-lərin qlobal iqtisadiyyatdakı rolu", fileName: "TNC_Investisiya_Movzu2.pdf", course: "Beynəlxalq biznes", date: "23 Sent 2025" },
+            { id: 106, topic: "Mövzu 1: Audit Standartları Və Maliyyə Nəzarəti", desc: "Beynəlxalq Audit Standartları (ISA) üzrə təlimat", fileName: "Audit_Standartlari_Movzu1.pdf", course: "Audit", date: "17 Sent 2025" },
+            { id: 107, topic: "Mövzu 1: Effektiv Kommunikasiya Və Təqdimat Bacarıqları", desc: "Liderlik və komanda işi üzrə mühazirə qeydləri", fileName: "Yumsag_Bacariqlar_Movzu1.pdf", course: "Yumşaq bacarıqlar", date: "18 Sent 2025" }
+        ];
+
+        window.kafedralar = [
+            {
+                name: "İnformasiya texnologiyaları kafedrası",
+                course: {
+                    id: "it_course",
+                    title: "İnformasiya texnologiyaları(İxtisas üzrə)",
+                    group: "723C",
+                    hours: "30 saat",
+                    days: ["Bazar ertəsi (09:00 - 10:20)", "Cümə axşamı (09:00 - 10:20)"],
+                    dates: ["15 Sentyabr 2025", "18 Sentyabr 2025", "22 Sentyabr 2025", "25 Sentyabr 2025", "29 Sentyabr 2025"]
+                }
+            },
+            {
+                name: "Biznesin təşkili və bələdiyyə idarəetməsi kafedrası",
+                course: {
+                    id: "biznes_course",
+                    title: "Beynəlxalq biznes",
+                    group: "723C",
+                    hours: "30 saat",
+                    days: ["Bazar ertəsi (10:30 - 11:50)", "Cümə (09:00 - 10:20)"],
+                    dates: ["15 Sentyabr 2025", "19 Sentyabr 2025", "22 Sentyabr 2025", "26 Sentyabr 2025", "29 Sentyabr 2025"]
+                }
+            }
+        ];
+
+        // 13 Students List with homework feedback options
+        window.studentList723C = [
+            { id: "20228190", name: "Kərimov Tuncay", qayib: "4 saat", seminar: 6, attendancePts: 3, serbestPts: 4, examPts: 0, k1: 8, k2: 9, k3: 9, feedback: "Təqdimat yaxşı alınıb, istinadları artırın.", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228191", name: "Əliyev Əli", qayib: "2 saat", seminar: 7, attendancePts: 4, serbestPts: 3, examPts: 0, k1: 7, k2: 8, k3: 8, feedback: "Nəzəriyyə hissəsi düzgündür.", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228192", name: "Məhərrəmova Zəhra", qayib: "0 saat", seminar: 9, attendancePts: 4, serbestPts: 5, examPts: 0, k1: 9, k2: 9, k3: 10, feedback: "Mükəmməl sərbəst iş!", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228193", name: "Meşədibəyli Jalə", qayib: "2 saat", seminar: 8, attendancePts: 3, serbestPts: 4, examPts: 0, k1: 8, k2: 8, k3: 9, feedback: "Yaxşı tərtib olunub.", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228194", name: "Məmmədli Nurlan", qayib: "6 saat", seminar: 6, attendancePts: 2, serbestPts: 3, examPts: 0, k1: 7, k2: 7, k3: 8, feedback: "Qayıblarınızı azaldın.", avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228195", name: "Məmmədova Aytac", qayib: "0 saat", seminar: 9, attendancePts: 4, serbestPts: 5, examPts: 0, k1: 9, k2: 9, k3: 9, feedback: "Əla analitik təhlil.", avatar: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228196", name: "Məmmədova Zəhra", qayib: "2 saat", seminar: 8, attendancePts: 3, serbestPts: 4, examPts: 0, k1: 8, k2: 8, k3: 9, feedback: "Gözəl hazırlanıb.", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228197", name: "Məmmədova Səidə", qayib: "4 saat", seminar: 7, attendancePts: 3, serbestPts: 3, examPts: 0, k1: 7, k2: 8, k3: 8, feedback: "Sərbəst iş qəbul edildi.", avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228198", name: "Məmmədov Sərtac", qayib: "2 saat", seminar: 8, attendancePts: 3, serbestPts: 4, examPts: 0, k1: 8, k2: 8, k3: 9, feedback: "Diaqramlar əla əlavə olunub.", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228199", name: "Məmmədzadə Nicat", qayib: "0 saat", seminar: 9, attendancePts: 4, serbestPts: 5, examPts: 0, k1: 9, k2: 9, k3: 10, feedback: "Mükəmməl nəticə.", avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228200", name: "Məmmədzadə Pənah", qayib: "4 saat", seminar: 7, attendancePts: 3, serbestPts: 3, examPts: 0, k1: 7, k2: 8, k3: 7, feedback: "Kafi nəticə.", avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228201", name: "Məsimova Lalə", qayib: "2 saat", seminar: 8, attendancePts: 3, serbestPts: 4, examPts: 0, k1: 8, k2: 9, k3: 9, feedback: "Təbriklər, yaxşı işdir.", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228202", name: "Müzəfərli Maya", qayib: "0 saat", seminar: 9, attendancePts: 4, serbestPts: 5, examPts: 0, k1: 9, k2: 9, k3: 10, feedback: "Yüksək bal yazıldı.", avatar: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=150&h=150&fit=crop&crop=faces" }
+        ];
+
+        window.mockCurrentCourses = [
+            { id: "it_course", name: "İnformasiya texnologiyaları(İxtisas üzrə)", teacher: "Zəkizadə Seyidmahir", qayib: "4 saat", attendancePts: 3, seminarPts: 6 },
+            { id: "biznes_course", name: "Beynəlxalq biznes", teacher: "Zəkizadə Seyidmahir", qayib: "4 saat", attendancePts: 3, seminarPts: 6 },
+            { id: "audit_course", name: "Audit", teacher: "Doç. Rəşad Qasımov", qayib: "0 saat", attendancePts: 4, seminarPts: 8 },
+            { id: "skills_course", name: "Yumşaq bacarıqlar", teacher: "Müəllim Leyla Sadıqova", qayib: "2 saat", attendancePts: 3, seminarPts: 7 },
+            { id: "ops_course", name: "Əməliyyatların idarə edilməsi", teacher: "Doç. Rəşad Qasımov", qayib: "2 saat", attendancePts: 3, seminarPts: 7 }
+        ];
+
+        window.notificationsList = [
+            { id: 1, title: "Yeni Kollokvium Balı", body: "Zəkizadə Seyidmahir 'Beynəlxalq biznes' fənnindən 2-ci kollokvium balınızı yerləşdirdi.", date: "10 dəq əvvəl", read: false },
+            { id: 2, title: "Dərs Otağı Dəyişikliyi", body: "İnformasiya texnologiyaları dərsi 304-cü auditoriyada keçiriləcək.", date: "2 saat əvvəl", read: false }
+        ];
+
+        window.appealList = [
+            { id: "AP-102", course: "İnformasiya texnologiyaları(İxtisas üzrə)", type: "Kollokvium 1", status: "Baxılır", date: "14 Fev 2026" }
+        ];
+
+        window.chatMessages = [
+            { sender: "teacher", text: "Salam. Sərbəst iş təqdimatınızı nəzərdən keçirdim, əla alınıb.", time: "10:15" },
+            { sender: "student", text: "Çox sağ olun müəllim!", time: "10:18" }
+        ];
+
+        window.teacherQuizzes = [
+            { id: 1, title: "İT İnfrastrukturu Mövzu Testi 1", question: "Korporativ ERP sistemi nə üçün istifadə olunur?", opt1: "Resursların inteqrasiyalı idarə edilməsi", opt2: "Qrafik şəkil redaktəsi" }
+        ];
+
+        window.normalizeStr = function(str) {
+            if (!str) return '';
+            return str.toString().trim().toLowerCase()
+                .replace(/ə/g, 'e').replace(/ı/g, 'i').replace(/ö/g, 'o')
+                .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
+                .replace(/ç/g, 'c')
+                .replace(/[^a-z0-9]/g, '');
+        };
+
+        window.isCourseMatch = function(c1, c2) {
+            const n1 = window.normalizeStr(c1);
+            const n2 = window.normalizeStr(c2);
+            if (!n1 || !n2) return false;
+            return n1.includes(n2) || n2.includes(n1) || n1 === n2;
+        };
+
+        window.quickFill = function(role) {
+            const userInp = document.getElementById('loginUsername');
+            const passInp = document.getElementById('loginPassword');
+            if (userInp && passInp) {
+                if (role === 'teacher') {
+                    userInp.value = 'teacher';
+                    passInp.value = '123';
+                } else {
+                    userInp.value = 'Kərimov Tuncay';
+                    passInp.value = '123';
+                }
+            }
+        };
+
+        window.quickFillStudent = function(name) {
+            if (!name) return;
+            const userInp = document.getElementById('loginUsername');
+            const passInp = document.getElementById('loginPassword');
+            if (userInp && passInp) {
+                userInp.value = name;
+                passInp.value = '123';
+            }
+        };
+
+        window.handleLogin = function(e) {
+            if (e) e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            const errBox = document.getElementById('loginError');
+
+            if (password !== '123') {
+                if (errBox) errBox.classList.remove('hidden');
+                return;
+            }
+            if (errBox) errBox.classList.add('hidden');
+
+            if (username.toLowerCase() === 'teacher') {
+                window.currentUserRole = 'teacher';
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('appWorkspace').classList.remove('hidden');
+                document.getElementById('teacherSection').classList.remove('hidden');
+                document.getElementById('studentSection').classList.add('hidden');
+                document.getElementById('kafedraSwitchBtn').classList.remove('hidden');
+
+                document.getElementById('navUserName').textContent = 'Zəkizadə Seyidmahir';
+                document.getElementById('navUserRole').textContent = 'Müəllim';
+                document.getElementById('navAvatar').src = 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&h=150&fit=crop&crop=faces';
+
+                window.renderTeacherCourses();
+                window.renderTeacherJournal();
+                window.renderTeacherKollokviumTable();
+                window.renderTeacherSerbestIs();
+                window.renderTeacherSyllabusList();
+                window.showToast("Xoş gəldiniz!", "Müəllim kabinetinə daxil oldunuz.");
+            } else {
+                const foundStudent = window.studentList723C.find(s => 
+                    window.isCourseMatch(s.name, username) || window.isCourseMatch(username, s.name)
+                ) || window.studentList723C[0];
+
+                window.currentUserRole = 'student';
+                window.activeStudentObj = foundStudent;
+
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('appWorkspace').classList.remove('hidden');
+                document.getElementById('studentSection').classList.remove('hidden');
+                document.getElementById('teacherSection').classList.add('hidden');
+                document.getElementById('kafedraSwitchBtn').classList.add('hidden');
+
+                document.getElementById('navUserName').textContent = foundStudent.name;
+                document.getElementById('navUserRole').textContent = `Tələbə (${foundStudent.id})`;
+                document.getElementById('navAvatar').src = foundStudent.avatar;
+
+                document.getElementById('studentHeroName').textContent = foundStudent.name;
+                document.getElementById('studentProfileAvatar').src = foundStudent.avatar;
+                document.getElementById('studentHeroSub').textContent = `İxtisas: Biznesin İdarə Edilməsi | Kurs: 3 | Qrup: 723C (${foundStudent.id})`;
+
+                // Calculate Exam Eligibility
+                const totalEntrance = foundStudent.attendancePts + foundStudent.seminar + foundStudent.serbestPts;
+                const qayibHours = parseInt(foundStudent.qayib) || 0;
+                const badge = document.getElementById('studentExamEligibilityBadge');
+                if (badge) {
+                    if (totalEntrance >= 17 && qayibHours <= 8) {
+                        badge.className = "px-2.5 py-0.5 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold rounded-full";
+                        badge.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> İmtahana Buraxılır (${totalEntrance} Bal)`;
+                    } else {
+                        badge.className = "px-2.5 py-0.5 bg-rose-500/20 border border-rose-400/30 text-rose-300 text-[10px] font-bold rounded-full";
+                        badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> İmtahana Buraxılmır (Limit Aşıb)`;
+                    }
+                }
+
+                window.switchTab('tabCari');
+                window.showToast("Xoş gəldiniz!", `${foundStudent.name}, BBU portalına daxil oldunuz.`);
+            }
+            window.renderNotifications();
+        };
+
+        window.handleLogout = function() {
+            window.currentUserRole = null;
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('appWorkspace').classList.add('hidden');
+        };
+
+        window.toggleKafedra = function() {
+            window.currentKafedraIndex = (window.currentKafedraIndex + 1) % window.kafedralar.length;
+            window.renderTeacherCourses();
+            window.renderTeacherJournal();
+            window.renderTeacherKollokviumTable();
+            window.renderTeacherSerbestIs();
+            window.renderTeacherSyllabusList();
+            window.showToast("Kafedra Dəyişdirildi", window.kafedralar[window.currentKafedraIndex].name);
+        };
+
+        const SYNC_CHANNEL_URL = 'https://ntfy.sh/bbu_portal_723c_global_sync_channel_v2';
+
+        window.setupUniversalSSE = function() {
+            try {
+                const eventSource = new EventSource(SYNC_CHANNEL_URL + '/sse');
+                eventSource.onmessage = function(e) {
+                    try {
+                        const parsed = JSON.parse(e.data);
+                        if (parsed.message) {
+                            const data = JSON.parse(parsed.message);
+                            window.applyRemoteState(data, true);
+                        }
+                    } catch(err) {}
+                };
+            } catch(e) { console.warn("SSE init error:", e); }
+        };
+
+        window.syncToCloud = async function() {
+            const statePayload = {
+                studentList723C: window.studentList723C,
+                notificationsList: window.notificationsList,
+                chatMessages: window.chatMessages,
+                appealList: window.appealList,
+                teacherSyllabusPdfs: window.teacherSyllabusPdfs,
+                teacherQuizzes: window.teacherQuizzes,
+                updatedAt: new Date().toISOString()
+            };
+
+            try { localStorage.setItem('bbu_portal_state', JSON.stringify(statePayload)); } catch(e){}
+
+            try {
+                fetch(SYNC_CHANNEL_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(statePayload)
+                });
+            } catch(e){}
+
+            if (window.cloudDb && window.cloudDocRef && window.cloudAuth?.currentUser) {
+                try {
+                    const { setDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+                    await setDoc(window.cloudDocRef, statePayload, { merge: true });
+                } catch (err) {}
+            }
+        };
+
+        window.applyRemoteState = function(data, isFromCloud) {
+            let hasNewNotification = false;
+            if (data.notificationsList && JSON.stringify(data.notificationsList) !== JSON.stringify(window.notificationsList)) {
+                if (data.notificationsList.length > window.notificationsList.length && isFromCloud) {
+                    hasNewNotification = true;
+                }
+                window.notificationsList = data.notificationsList;
+            }
+            if (data.studentList723C) window.studentList723C = data.studentList723C;
+            if (data.chatMessages) window.chatMessages = data.chatMessages;
+            if (data.appealList) window.appealList = data.appealList;
+            if (data.teacherSyllabusPdfs) window.teacherSyllabusPdfs = data.teacherSyllabusPdfs;
+            if (data.teacherQuizzes) window.teacherQuizzes = data.teacherQuizzes;
+
+            if (typeof window.renderNotifications === 'function') window.renderNotifications();
+            if (hasNewNotification) {
+                const latest = window.notificationsList[0];
+                window.showToast(`📢 ${latest.title}`, latest.body);
+            }
+
+            if (window.currentUserRole === 'student') {
+                if (typeof window.renderCurrentCourses === 'function') window.renderCurrentCourses();
+                if (typeof window.renderStudentKollokvium === 'function') window.renderStudentKollokvium();
+                if (typeof window.renderScholarshipCalculator === 'function') window.renderScholarshipCalculator();
+                if (typeof window.renderChatMessages === 'function') window.renderChatMessages();
+                if (typeof window.renderAppealsList === 'function') window.renderAppealsList();
+                if (typeof window.renderStudentPdfs === 'function') window.renderStudentPdfs();
+                if (typeof window.renderStudentQuizzes === 'function') window.renderStudentQuizzes();
+                if (typeof window.renderStudentFeedback === 'function') window.renderStudentFeedback();
+            } else if (window.currentUserRole === 'teacher') {
+                if (typeof window.renderTeacherJournal === 'function') window.renderTeacherJournal();
+                if (typeof window.renderTeacherKollokviumTable === 'function') window.renderTeacherKollokviumTable();
+                if (typeof window.renderTeacherSerbestIs === 'function') window.renderTeacherSerbestIs();
+                if (typeof window.renderTeacherSyllabusList === 'function') window.renderTeacherSyllabusList();
+            }
+        };
+
+        window.showToast = function(title, message) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto w-80 bg-slate-900 text-white rounded-2xl p-4 shadow-2xl border border-slate-700 flex items-start space-x-3 transition-all transform translate-y-2 opacity-0 duration-300';
+            toast.innerHTML = `
+                <div class="text-emerald-400 text-lg mt-0.5"><i class="fa-solid fa-bell"></i></div>
+                <div class="flex-1">
+                    <h5 class="text-xs font-bold leading-tight">${title}</h5>
+                    <p class="text-[11px] text-slate-300 mt-0.5">${message}</p>
+                </div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        };
+
+        window.toggleNotificationDropdown = function() {
+            const dropdown = document.getElementById('notificationDropdown');
+            if (dropdown) dropdown.classList.toggle('hidden');
+        };
+
+        window.markAllNotificationsRead = function() {
+            window.notificationsList.forEach(n => n.read = true);
+            window.renderNotifications();
+            window.showToast("Bildirişlər", "Bütün bildirişlər oxunmuş kimi qeyd olundu.");
+            window.syncToCloud();
+        };
+
+        window.renderNotifications = function() {
+            const list = document.getElementById('notificationList');
+            const badge = document.getElementById('notifBadge');
+            if (!list) return;
+
+            const unreadCount = window.notificationsList.filter(n => !n.read).length;
+            if (badge) {
+                badge.textContent = unreadCount;
+                badge.style.display = unreadCount > 0 ? 'flex' : 'none';
+            }
+
+            list.innerHTML = window.notificationsList.map(n => `
+                <div class="p-3 ${n.read ? 'bg-slate-50' : 'bg-brand-50/80 border border-brand-200'} rounded-xl space-y-1">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-xs text-slate-800">${n.title}</span>
+                        <span class="text-[9px] text-slate-400">${n.date}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 leading-snug">${n.body}</p>
+                </div>
+            `).join('');
+        };
+
+        window.switchTab = function(tabId) {
+            document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active-tab'));
+
+            const target = document.getElementById(tabId);
+            if (target) target.classList.remove('hidden');
+
+            const btn = document.getElementById('btn' + tabId.charAt(0).toUpperCase() + tabId.slice(1));
+            if (btn) btn.classList.add('active-tab');
+
+            if (tabId === 'tabCari') window.renderCurrentCourses();
+            if (tabId === 'tabCedvel') window.renderScheduleDays();
+            if (tabId === 'tabKecilmis') window.renderPastCourses();
+            if (tabId === 'tabGelecek') window.renderFutureCourses();
+            if (tabId === 'tabKesr') window.renderRetakeList();
+            if (tabId === 'tabSecme') window.renderElectiveCourses();
+            if (tabId === 'tabKollokvium') window.renderStudentKollokvium();
+            if (tabId === 'tabQuizzes') window.renderStudentQuizzes();
+            if (tabId === 'tabTapsiriq') { window.renderStudentPdfs(); window.renderStudentFeedback(); }
+            if (tabId === 'tabTeqaiud') { window.renderScholarshipCalculator(); window.calculateScholarshipTarget(); }
+            if (tabId === 'tabApellyasiya') window.renderAppealsList();
+            if (tabId === 'tabChat') window.renderChatMessages();
+        };
+
+        window.switchTeacherTab = function(tabId) {
+            document.querySelectorAll('.teacher-panel-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(tabId);
+            if (target) target.classList.remove('hidden');
+        };
+
+        window.renderCurrentCourses = function() {
+            const grid = document.getElementById('currentCoursesGrid');
+            if (!grid) return;
+            const student = window.activeStudentObj || window.studentList723C[0];
+
+            grid.innerHTML = window.mockCurrentCourses.map(c => {
+                const totalPts = student.attendancePts + student.seminar + student.serbestPts;
+                const percent = Math.min(100, Math.round((totalPts / 50) * 100));
+
+                return `
+                    <div onclick="openCourseDetailModal('${c.name}')" class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition cursor-pointer space-y-4 group">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-[10px] font-extrabold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-lg uppercase">723C QRUPU</span>
+                                <h4 class="font-extrabold text-sm text-slate-900 mt-2 group-hover:text-brand-600 transition line-clamp-1">${c.name}</h4>
+                                <p class="text-xs text-slate-500 mt-0.5"><i class="fa-solid fa-chalkboard-user mr-1 text-slate-400"></i>${c.teacher}</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-center text-[10px] font-bold">
+                                <span class="text-slate-500">Cəmi Giriş Balı Tərəqqisi</span>
+                                <span class="text-brand-700">${totalPts} / 50 Bal (${percent}%)</span>
+                            </div>
+                            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                <div class="bg-brand-600 h-full rounded-full transition-all duration-500" style="width: ${percent}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
+                            <div class="bg-slate-50 p-2 rounded-xl">
+                                <span class="block text-[9px] text-slate-400 font-bold">Davamiyyət</span>
+                                <span class="text-xs font-black text-slate-700">${student.attendancePts} Bal</span>
+                            </div>
+                            <div class="bg-slate-50 p-2 rounded-xl">
+                                <span class="block text-[9px] text-slate-400 font-bold">Seminar</span>
+                                <span class="text-xs font-black text-slate-700">${student.seminar} Bal</span>
+                            </div>
+                            <div class="bg-slate-50 p-2 rounded-xl">
+                                <span class="block text-[9px] text-slate-400 font-bold">Sərbəst İş</span>
+                                <span class="text-xs font-black text-slate-700">${student.serbestPts} Bal</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.renderScheduleDays = function() {
+            const grid = document.getElementById('scheduleDaysGrid');
+            if (!grid) return;
+            const days = ["Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə"];
+            grid.innerHTML = days.map((d, i) => `
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                    <h4 class="font-extrabold text-xs text-brand-700 uppercase tracking-wider pb-2 border-b border-slate-200">${d}</h4>
+                    <div class="space-y-2">
+                        <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-1">
+                            <span class="text-[10px] font-bold text-slate-400">09:00 - 10:20</span>
+                            <h5 class="font-bold text-xs text-slate-800">${i % 2 === 0 ? 'İnformasiya texnologiyaları' : 'Beynəlxalq biznes'}</h5>
+                            <p class="text-[10px] text-slate-500">Otaq 304 | Zəkizadə S.</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        window.renderPastCourses = function() {
+            const table = document.getElementById('pastCoursesTable');
+            if (!table) return;
+            const past = [
+                { name: "Biznesə giriş", sem: "2024/2025 Payız", credit: 6, score: 88, grade: "B" },
+                { name: "Xətti cəbr və riyazi analiz", sem: "2024/2025 Payız", credit: 5, score: 92, grade: "A" }
+            ];
+            table.innerHTML = past.map((p, i) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-bold">${i + 1}</td>
+                    <td class="p-3 font-bold text-slate-800">${p.name}</td>
+                    <td class="p-3 text-slate-500">${p.sem}</td>
+                    <td class="p-3 text-center font-bold">${p.credit}</td>
+                    <td class="p-3 text-center font-black text-emerald-600">${p.score}</td>
+                    <td class="p-3 text-center font-bold">${p.grade}</td>
+                </tr>
+            `).join('');
+        };
+
+        window.renderFutureCourses = function() {
+            const grid = document.getElementById('futureCoursesGrid');
+            if (!grid) return;
+            grid.innerHTML = `
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                    <h4 class="font-bold text-xs text-slate-800">Strateji İdarəetmə</h4>
+                    <p class="text-[11px] text-slate-500">6 Kredit | 4-cü kurs Payız semestri</p>
+                </div>
+            `;
+        };
+
+        window.renderRetakeList = function() {
+            const list = document.getElementById('retakeList');
+            if (!list) return;
+            list.innerHTML = `
+                <div class="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex justify-between items-center">
+                    <div>
+                        <h4 class="font-bold text-xs text-rose-900">Mikroiqtisadiyyat (Kəsr İmtahanı)</h4>
+                        <p class="text-[11px] text-rose-700">Kredit: 5 | Məbləğ: 130 AZN</p>
+                    </div>
+                    <span class="text-xs font-bold text-rose-600">Ödənilməyib</span>
+                </div>
+            `;
+        };
+
+        window.renderElectiveCourses = function() {
+            const list = document.getElementById('electiveCoursesList');
+            if (!list) return;
+            list.innerHTML = `
+                <label class="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between cursor-pointer">
+                    <span class="text-xs font-bold text-slate-800">Rəqəmsal Marketinq Əsasları (5 Kredit)</span>
+                    <input type="checkbox" checked class="w-4 h-4 text-brand-600 rounded">
+                </label>
+            `;
+        };
+
+        window.renderStudentKollokvium = function() {
+            const table = document.getElementById('studentKollokviumTable');
+            if (!table) return;
+            const student = window.activeStudentObj || window.studentList723C[0];
+
+            table.innerHTML = window.mockCurrentCourses.map(c => {
+                const avg = ((student.k1 + student.k2 + student.k3) / 3).toFixed(1);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-slate-800">${c.name}</td>
+                        <td class="p-3 text-slate-500">${c.teacher}</td>
+                        <td class="p-3 text-center font-bold">${student.k1} Bal</td>
+                        <td class="p-3 text-center font-bold">${student.k2} Bal</td>
+                        <td class="p-3 text-center font-bold">${student.k3} Bal</td>
+                        <td class="p-3 text-center font-black text-brand-600">${avg} Bal</td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        window.renderStudentQuizzes = function() {
+            const container = document.getElementById('studentQuizList');
+            if (!container) return;
+
+            if (!window.teacherQuizzes || window.teacherQuizzes.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic p-3 text-center col-span-2">Hələ aktiv test yoxdur.</p>`;
+                return;
+            }
+
+            container.innerHTML = window.teacherQuizzes.map(q => `
+                <div class="p-4 bg-purple-50/50 border border-purple-200 rounded-2xl space-y-3">
+                    <div class="flex justify-between items-start">
+                        <h4 class="font-bold text-xs text-purple-900">${q.title}</h4>
+                        <span class="text-[9px] font-bold bg-purple-200 text-purple-800 px-2 py-0.5 rounded-full">Aktiv Quiz</span>
+                    </div>
+                    <p class="text-xs text-slate-700 font-medium">❓ ${q.question}</p>
+                    <div class="space-y-1.5 pt-1">
+                        <button onclick="window.submitQuizAnswer('${q.title}', true)" class="w-full text-left p-2.5 bg-white border border-purple-200 rounded-xl text-xs hover:bg-purple-100 transition font-medium">
+                            ${q.opt1}
+                        </button>
+                        <button onclick="window.submitQuizAnswer('${q.title}', false)" class="w-full text-left p-2.5 bg-white border border-purple-200 rounded-xl text-xs hover:bg-purple-100 transition font-medium">
+                            ${q.opt2}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        window.submitQuizAnswer = function(quizTitle, isCorrect) {
+            if (isCorrect) {
+                window.showToast("Düzgün Cavab! 🎉", `"${quizTitle}" testindən 100% cavab verdiniz.`);
+            } else {
+                window.showToast("Səhv Cavab ❌", "Yenidən cəhd edin.");
+            }
+        };
+
+        window.renderStudentFeedback = function() {
+            const container = document.getElementById('studentFeedbackList');
+            if (!container) return;
+            const student = window.activeStudentObj || window.studentList723C[0];
+
+            container.innerHTML = `
+                <div class="p-3 bg-brand-50 border border-brand-200 rounded-xl space-y-1">
+                    <div class="flex justify-between items-center text-[10px] text-brand-900 font-bold">
+                        <span>Zəkizadə Seyidmahir (Müəllim)</span>
+                        <span class="text-brand-700">Bal: ${student.serbestPts} / 10</span>
+                    </div>
+                    <p class="text-[11px] text-slate-700 font-medium">${student.feedback || 'Rəy yoxdur.'}</p>
+                </div>
+            `;
+        };
+
+        window.renderStudentPdfs = function() {
+            const list = document.getElementById('studentPdfList');
+            if (!list) return;
+
+            if (!window.teacherSyllabusPdfs || window.teacherSyllabusPdfs.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 italic p-3 text-center">Material yoxdur.</p>`;
+                return;
+            }
+
+            list.innerHTML = window.teacherSyllabusPdfs.map(p => `
+                <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+                    <div>
+                        <span class="text-[9px] font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded border border-brand-100">${p.course}</span>
+                        <h5 class="font-bold text-xs text-slate-800 mt-1">${p.topic}</h5>
+                        <p class="text-[10px] text-slate-500 mt-0.5"><i class="fa-solid fa-file-pdf text-rose-500 mr-1"></i>${p.fileName} (${p.date})</p>
+                    </div>
+                    <div class="flex items-center space-x-2 shrink-0">
+                        <button onclick="openPdfViewerModal('${p.topic}', '${p.fileName}', '${p.desc}')" class="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold border border-brand-200 rounded-xl text-xs transition flex items-center space-x-1">
+                            <i class="fa-solid fa-eye"></i>
+                            <span>Oxu</span>
+                        </button>
+                        <button onclick="window.showToast('PDF Materialı Endirilir', '${p.fileName} yüklənir...')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold border border-rose-200 rounded-xl text-xs transition flex items-center space-x-1">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Endir</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        window.openPdfViewerModal = function(topic, fileName, desc) {
+            document.getElementById('pdfViewerTitle').textContent = topic;
+            document.getElementById('pdfViewerFile').textContent = fileName;
+            document.getElementById('pdfDocTitle').textContent = topic;
+            document.getElementById('pdfDocBody').textContent = desc || "Bu fayl fənn müəllimi tərəfindən BBU Portalına yüklənmiş rəsmi mühazirə və slayd materialıdır.";
+            document.getElementById('pdfViewerModal').classList.remove('hidden');
+        };
+
+        window.closePdfViewerModal = function() {
+            document.getElementById('pdfViewerModal').classList.add('hidden');
+        };
+
+        window.renderScholarshipCalculator = function() {
+            const container = document.getElementById('scholarshipStatusCard');
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl space-y-1">
+                    <span class="text-xs font-bold text-amber-700 uppercase">Təqaüd Statusunuz</span>
+                    <h3 class="text-xl font-extrabold text-amber-900">Həvəsləndirici Təqaüd</h3>
+                    <p class="text-[11px] text-amber-700">Cari ÜOMG: 85.4 / 100</p>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl space-y-1">
+                    <span class="text-xs font-bold text-emerald-700 uppercase">Növbəti Hədəf (Əlaçı)</span>
+                    <h3 class="text-xl font-extrabold text-emerald-900">91+ ÜOMG</h3>
+                    <p class="text-[11px] text-emerald-700">Tələb olunan əlavə bal: 5.6</p>
+                </div>
+                <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-2xl space-y-1">
+                    <span class="text-xs font-bold text-indigo-700 uppercase">Aylıq Təqaüd Məbləği</span>
+                    <h3 class="text-xl font-extrabold text-indigo-900">145 AZN</h3>
+                    <p class="text-[11px] text-indigo-700">Aktiv tənzimlənir</p>
+                </div>
+            `;
+        };
+
+        window.calculateScholarshipTarget = function() {
+            const entrance = parseFloat(document.getElementById('calcEntrancePts')?.value || 0);
+            const exam = parseFloat(document.getElementById('calcExamPts')?.value || 0);
+            const total = entrance + exam;
+            const res = document.getElementById('calcTargetResult');
+            if (!res) return;
+
+            if (total >= 91) {
+                res.innerHTML = `🎉 Yekun Balınız: <span class="text-emerald-600 font-extrabold">${total} Bal (A - Əla)</span>. Təbriklər! Əlaçı Təqaüdü (175 AZN) almaq hüququ qazanırsınız.`;
+            } else if (total >= 81) {
+                res.innerHTML = `👏 Yekun Balınız: <span class="text-amber-600 font-extrabold">${total} Bal (B - Çox Yaxşı)</span>. Həvəsləndirici Təqaüd (145 AZN) təyin olunur. Əlaçı olmaq üçün imtahandan ${91 - entrance} bal yığmalısınız.`;
+            } else if (total >= 71) {
+                res.innerHTML = `👍 Yekun Balınız: <span class="text-indigo-600 font-extrabold">${total} Bal (C - Yaxşı)</span>. Adi təqaüd almaq ehtimalınız var.`;
+            } else {
+                res.innerHTML = `⚠️ Yekun Balınız: <span class="text-rose-600 font-extrabold">${total} Bal</span>. Təqaüd limiti üçün ən azı 71 bal tələb olunur.`;
+            }
+        };
+
+        window.renderAppealsList = function() {
+            const list = document.getElementById('appealHistoryList');
+            if (!list) return;
+            list.innerHTML = window.appealList.map(a => `
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center text-xs">
+                    <div>
+                        <span class="font-bold text-slate-800">${a.course} (${a.type})</span>
+                        <p class="text-[10px] text-slate-400">${a.date}</p>
+                    </div>
+                    <span class="px-2.5 py-1 bg-amber-100 text-amber-800 font-bold rounded-lg text-[10px]">${a.status}</span>
+                </div>
+            `).join('');
+        };
+
+        window.renderChatMessages = function() {
+            const box = document.getElementById('chatMessagesBox');
+            if (!box) return;
+            box.innerHTML = window.chatMessages.map(m => `
+                <div class="flex ${m.sender === 'student' ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-[80%] p-3 rounded-2xl ${m.sender === 'student' ? 'bg-purple-600 text-white' : 'bg-white border border-slate-200 text-slate-800'}">
+                        <p class="text-xs">${m.text}</p>
+                        <span class="text-[9px] ${m.sender === 'student' ? 'text-purple-200' : 'text-slate-400'} block text-right mt-1">${m.time}</span>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        window.renderTeacherCourses = function() {
+            const grid = document.getElementById('teacherCoursesGrid');
+            if (!grid) return;
+            const activeKafedra = window.kafedralar[window.currentKafedraIndex];
+
+            grid.innerHTML = `
+                <div onclick="document.getElementById('teacherCourseWorkspace').classList.remove('hidden'); document.getElementById('teacherCourseWorkspace').scrollIntoView({behavior:'smooth'});" class="bg-white rounded-3xl p-6 border-2 border-brand-500 shadow-lg cursor-pointer hover:border-brand-600 transition space-y-3">
+                    <span class="text-[10px] font-bold text-brand-600 uppercase tracking-wider bg-brand-50 px-2.5 py-1 rounded-lg">${activeKafedra.name}</span>
+                    <h3 class="text-lg font-black text-slate-900">${activeKafedra.course.title}</h3>
+                    <p class="text-xs text-slate-500">Tədris olunur: Qrup 723C (13 Tələbə)</p>
+                </div>
+            `;
+
+            document.getElementById('workspaceDeptLabel').textContent = activeKafedra.name;
+            document.getElementById('workspaceCourseTitle').textContent = activeKafedra.course.title;
+            document.getElementById('workspaceCourseSub').textContent = `Qrup: ${activeKafedra.course.group} | Tədris saatı: ${activeKafedra.course.hours}`;
+
+            const dateSelect = document.getElementById('teacherAttendanceDateSelect');
+            if (dateSelect) {
+                dateSelect.innerHTML = activeKafedra.course.dates.map(d => `<option value="${d}">${d}</option>`).join('');
+            }
+        };
+
+        window.renderTeacherJournal = function() {
+            const tbody = document.getElementById('teacherJournalTable');
+            if (!tbody) return;
+
+            tbody.innerHTML = window.studentList723C.map(s => {
+                const totalEntrance = s.attendancePts + s.seminar + s.serbestPts;
+                const qayibHrs = parseInt(s.qayib) || 0;
+                const isEligible = totalEntrance >= 17 && qayibHrs <= 8;
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3.5 font-bold text-slate-800 flex items-center space-x-2">
+                            <img src="${s.avatar}" class="w-6 h-6 rounded-full object-cover">
+                            <span>${s.name} (${s.id})</span>
+                        </td>
+                        <td class="p-3.5 text-center">
+                            <select class="attendance-select bg-white border border-slate-300 rounded-lg text-xs font-bold p-1 outline-none focus:ring-2 focus:ring-brand-500">
+                                <option value="istirok" class="font-bold text-emerald-600">İştirak edir</option>
+                                <option value="qayib" class="font-bold text-rose-600">Qayıb</option>
+                            </select>
+                        </td>
+                        <td class="p-3.5 text-center font-bold text-rose-600">${s.qayib}</td>
+                        <td class="p-3.5 text-center">
+                            <input type="number" min="0" max="30" value="${s.seminar}" onchange="updateStudentScore('${s.id}', 'seminar', this.value)" class="w-14 bg-slate-50 border border-slate-200 rounded-lg p-1 text-center font-bold text-xs outline-none focus:ring-2 focus:ring-brand-500">
+                        </td>
+                        <td class="p-3.5 text-center font-black text-brand-600">${totalEntrance} / 50</td>
+                        <td class="p-3.5 text-center">
+                            ${isEligible 
+                                ? `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full font-extrabold text-[10px]"><i class="fa-solid fa-circle-check mr-1"></i>Buraxılır</span>` 
+                                : `<span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded-full font-extrabold text-[10px]"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Kəsilib</span>`}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        window.updateStudentScore = function(id, field, val) {
+            const student = window.studentList723C.find(s => s.id === id);
+            if (student) {
+                if (field === 'feedback') {
+                    student.feedback = val;
+                } else {
+                    student[field] = parseInt(val) || 0;
+                }
+            }
+        };
+
+        window.applyBulkAttendance = function() {
+            const val = document.getElementById('bulkAttendanceSelect').value;
+            if (!val) return;
+            document.querySelectorAll('.attendance-select').forEach(sel => sel.value = val);
+            const statusLabel = val === 'istirok' ? 'İştirak edir' : 'Qayıb';
+            window.showToast("Davamiyyət Tətbiq Edildi", `Bütün tələbələrə "${statusLabel}" statusu yazıldı.`);
+        };
+
+        window.updateStudentScore = function(id, field, val) {
+            const student = window.studentList723C.find(s => s.id === id);
+            if (student) {
+                if (field === 'feedback') {
+                    student.feedback = val;
+                } else {
+                    student[field] = parseInt(val) || 0;
+                }
+            }
+        };
+
+        window.applyBulkAttendance = function() {
+            const val = document.getElementById('bulkAttendanceSelect').value;
+            if (!val) return;
+            document.querySelectorAll('.attendance-select').forEach(sel => sel.value = val);
+            window.showToast("Davamiyyət Tətbiq Edildi", `Bütün tələbələrə "${val}" statusu yazıldı.`);
+        };
+
+        window.saveTeacherJournal = function() {
+            window.showToast("Jurnal Yadda Saxlanıldı!", "Tələbələrin bal və davamiyyət nəticələri yeniləndi.");
+            window.syncToCloud();
+        };
+
+        window.handleTeacherPdfUpload = function(e) {
+            e.preventDefault();
+            const selectedCourse = document.getElementById('teacherCourseSelect').value;
+            const title = document.getElementById('teacherTopicTitle').value.trim();
+            const desc = document.getElementById('teacherTopicDesc').value.trim() || 'Mühazirə Materialı Və PDF Slaydlar';
+            const fileInput = document.getElementById('teacherTopicPdfFile');
+            const fileName = (fileInput && fileInput.files && fileInput.files[0]) ? fileInput.files[0].name : 'Muhazire_Materiali.pdf';
+
+            const newPdf = {
+                id: Date.now(),
+                topic: title,
+                desc: desc,
+                fileName: fileName,
+                course: selectedCourse,
+                date: "İndi"
+            };
+
+            window.teacherSyllabusPdfs.unshift(newPdf);
+
+            document.getElementById('teacherTopicTitle').value = '';
+            document.getElementById('teacherTopicDesc').value = '';
+            if (fileInput) fileInput.value = '';
+
+            window.renderTeacherSyllabusList();
+            window.renderStudentPdfs();
+            window.showToast("Mövzu Və PDF Əlavə Olundu!", `"${title}" uğurla daxil edildi və tələbələrə canlı təqdim olundu.`);
+            window.syncToCloud();
+        };
+
+        window.renderTeacherSyllabusList = function() {
+            const container = document.getElementById('teacherSyllabusList');
+            if (!container) return;
+
+            if (!window.teacherSyllabusPdfs || window.teacherSyllabusPdfs.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic p-3 text-center">Hələ heç bir dərs mövzusu və ya PDF materialı yüklənməyib.</p>`;
+                return;
+            }
+
+            container.innerHTML = window.teacherSyllabusPdfs.map(p => `
+                <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                    <div class="space-y-1">
+                        <span class="text-[10px] font-bold text-brand-600 bg-brand-50 border border-brand-100 px-2 py-0.5 rounded-md uppercase">${p.course}</span>
+                        <h5 class="font-bold text-xs text-slate-800">${p.topic}</h5>
+                        <p class="text-[11px] text-slate-500">${p.desc} • <span class="font-mono text-rose-600 font-bold"><i class="fa-solid fa-file-pdf mr-1"></i>${p.fileName}</span> (${p.date})</p>
+                    </div>
+                    <div class="flex items-center space-x-2 shrink-0">
+                        <button onclick="openPdfViewerModal('${p.topic}', '${p.fileName}', '${p.desc}')" class="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold border border-brand-200 rounded-lg text-[10px] transition flex items-center space-x-1">
+                            <i class="fa-solid fa-eye"></i>
+                            <span>Oxu</span>
+                        </button>
+                        <button onclick="window.showToast('PDF Açılır', '${p.fileName} faylı yüklənir...')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold border border-rose-200 rounded-lg text-[10px] transition flex items-center space-x-1">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Endir</span>
+                        </button>
+                        <button onclick="deleteTeacherPdf(${p.id})" class="px-2.5 py-1.5 bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-600 font-bold rounded-lg text-[10px] transition" title="Sil">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        window.deleteTeacherPdf = function(id) {
+            window.teacherSyllabusPdfs = window.teacherSyllabusPdfs.filter(p => p.id !== id);
+            window.renderTeacherSyllabusList();
+            window.renderStudentPdfs();
+            window.showToast("Silindi", "Mövzu materialı silindi.");
+            window.syncToCloud();
+        };
+
+        window.renderTeacherSerbestIs = function() {
+            const tbody = document.getElementById('teacherSerbestIsTable');
+            if (!tbody) return;
+
+            tbody.innerHTML = window.studentList723C.map(s => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3.5 font-bold text-slate-800">${s.name}</td>
+                    <td class="p-3.5 text-slate-600">Sərbəst İş 1 (PDF)</td>
+                    <td class="p-3.5 text-slate-400">12 Fev 2026</td>
+                    <td class="p-3.5 text-center font-bold text-rose-600">Serbest_Is.pdf</td>
+                    <td class="p-3.5 text-center">
+                        <input type="number" min="0" max="10" value="${s.serbestPts}" onchange="updateStudentScore('${s.id}', 'serbestPts', this.value)" class="w-14 bg-slate-50 border border-slate-200 rounded-lg p-1 text-center font-bold text-xs outline-none">
+                    </td>
+                    <td class="p-3.5">
+                        <input type="text" value="${s.feedback || ''}" placeholder="Rəyinizi daxil edin..." onchange="updateStudentScore('${s.id}', 'feedback', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-1.5 text-xs outline-none">
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        window.renderTeacherKollokviumTable = function() {
+            const tbody = document.getElementById('teacherKollokviumTable');
+            if (!tbody) return;
+
+            tbody.innerHTML = window.studentList723C.map(s => {
+                const avg = ((s.k1 + s.k2 + s.k3) / 3).toFixed(1);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3.5 font-bold text-slate-800">${s.name} (${s.id})</td>
+                        <td class="p-3.5 text-center">
+                            <input type="number" min="0" max="10" value="${s.k1}" onchange="updateStudentScore('${s.id}', 'k1', this.value)" class="w-12 bg-slate-50 border border-slate-200 rounded-lg p-1 text-center font-bold text-xs outline-none">
+                        </td>
+                        <td class="p-3.5 text-center">
+                            <input type="number" min="0" max="10" value="${s.k2}" onchange="updateStudentScore('${s.id}', 'k2', this.value)" class="w-12 bg-slate-50 border border-slate-200 rounded-lg p-1 text-center font-bold text-xs outline-none">
+                        </td>
+                        <td class="p-3.5 text-center">
+                            <input type="number" min="0" max="10" value="${s.k3}" onchange="updateStudentScore('${s.id}', 'k3', this.value)" class="w-12 bg-slate-50 border border-slate-200 rounded-lg p-1 text-center font-bold text-xs outline-none">
+                        </td>
+                        <td class="p-3.5 text-center font-black text-amber-600">${avg} Bal</td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        window.saveTeacherKollokvium = function() {
+            window.showToast("Kollokvium Balları Saxlanıldı!", "Bütün ballar tələbələrə canlı ötürüldü.");
+            window.syncToCloud();
+        };
+
+        window.handleCreateTeacherQuiz = function(e) {
+            e.preventDefault();
+            const title = document.getElementById('quizTitleInput').value.trim();
+            const question = document.getElementById('quizQuestionInput').value.trim();
+            const opt1 = document.getElementById('quizOpt1').value.trim();
+            const opt2 = document.getElementById('quizOpt2').value.trim();
+
+            window.teacherQuizzes.unshift({
+                id: Date.now(),
+                title,
+                question,
+                opt1,
+                opt2
+            });
+
+            document.getElementById('quizTitleInput').value = '';
+            document.getElementById('quizQuestionInput').value = '';
+            document.getElementById('quizOpt1').value = '';
+            document.getElementById('quizOpt2').value = '';
+
+            window.renderStudentQuizzes();
+            window.showToast("Test Yayımlandı!", `"${title}" testi tələbələr üçün aktiv edildi.`);
+            window.syncToCloud();
+        };
+
+        window.handleSendGroupAnnouncement = function(e) {
+            e.preventDefault();
+            const title = document.getElementById('announceTitle').value.trim();
+            const body = document.getElementById('announceBody').value.trim();
+
+            window.notificationsList.unshift({
+                id: Date.now(),
+                title: title,
+                body: body,
+                date: "İndi",
+                read: false
+            });
+
+            document.getElementById('announceTitle').value = '';
+            document.getElementById('announceBody').value = '';
+
+            window.renderNotifications();
+            window.showToast("📢 Elan Göndərildi!", `"${title}" elanı 723C qrupuna çatdırıldı.`);
+            window.syncToCloud();
+        };
+
+        window.exportTeacherJournal = function(type) {
+            window.showToast("İxrac Başladı", `${type} faylı hazırlanır və yüklənir...`);
+        };
+
+        window.openCourseDetailModal = function(courseName) {
+            const m = document.getElementById('courseModal');
+            if (!m) return;
+            const student = window.activeStudentObj || window.studentList723C[0];
+
+            document.getElementById('modalCourseTitle').textContent = courseName;
+            document.getElementById('modalAttendancePoints').textContent = `${student.attendancePts} Bal`;
+            document.getElementById('modalSeminarPoints').textContent = `${student.seminar} Bal`;
+            document.getElementById('modalSerbestPoints').textContent = `${student.serbestPts} Bal`;
+            document.getElementById('modalEntranceTotal').textContent = `${student.attendancePts + student.seminar + student.serbestPts} / 50 Bal`;
+
+            const syllabusList = document.getElementById('modalSyllabusList');
+            const pdfCountBadge = document.getElementById('modalPdfCountBadge');
+
+            if (syllabusList) {
+                const relevantPdfs = window.teacherSyllabusPdfs.filter(p => window.isCourseMatch(p.course, courseName));
+
+                if (pdfCountBadge) {
+                    pdfCountBadge.textContent = `${relevantPdfs.length} Material`;
+                }
+
+                if (relevantPdfs.length > 0) {
+                    syllabusList.innerHTML = relevantPdfs.map(p => `
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
+                            <div class="flex justify-between items-start gap-3">
+                                <div>
+                                    <h5 class="text-xs font-bold text-slate-800 flex items-center space-x-2">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-brand-600 shrink-0"></span>
+                                        <span>${p.topic}</span>
+                                    </h5>
+                                    ${p.desc ? `<p class="text-[11px] text-slate-500 mt-1 pl-4">${p.desc}</p>` : ''}
+                                </div>
+                                <span class="text-[9px] font-mono text-slate-400 shrink-0">${p.date}</span>
+                            </div>
+                            <div class="pt-2 border-t border-slate-200/60 flex items-center justify-between">
+                                <span class="text-[10px] font-semibold text-rose-600 flex items-center">
+                                    <i class="fa-solid fa-file-pdf mr-1 text-sm"></i> ${p.fileName}
+                                </span>
+                                <div class="flex items-center space-x-2">
+                                    <button onclick="openPdfViewerModal('${p.topic}', '${p.fileName}', '${p.desc}')" class="px-3 py-1 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg text-[10px] transition shadow-sm flex items-center space-x-1">
+                                        <i class="fa-solid fa-eye"></i>
+                                        <span>Oxu</span>
+                                    </button>
+                                    <button onclick="window.showToast('Mühazirə PDF-i Yüklənir', '${p.fileName} endirilir...')" class="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg text-[10px] transition shadow-sm flex items-center space-x-1">
+                                        <i class="fa-solid fa-download"></i>
+                                        <span>Endir</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    syllabusList.innerHTML = `
+                        <div class="p-6 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-center space-y-2">
+                            <i class="fa-solid fa-folder-open text-2xl text-slate-400"></i>
+                            <p class="text-xs text-slate-500 font-medium">Bu fənn üzrə hələ heç bir mövzu və ya mühazirə PDF-i yüklənməyib.</p>
+                            <p class="text-[10px] text-slate-400">Müəllim tərəfindən material əlavə edildikdə burada dərhal görünəcək.</p>
+                        </div>
+                    `;
+                }
+            }
+
+            m.classList.remove('hidden');
+        };
+
+        window.closeCourseModal = function() {
+            const m = document.getElementById('courseModal');
+            if (m) m.classList.add('hidden');
+        };
+
+        window.openPaymentModal = function() {
+            const m = document.getElementById('paymentModal');
+            if (m) m.classList.remove('hidden');
+        };
+
+        window.closePaymentModal = function() {
+            const m = document.getElementById('paymentModal');
+            if (m) m.classList.add('hidden');
+        };
+
+        window.handlePaymentSubmit = function(e) {
+            e.preventDefault();
+            window.closePaymentModal();
+            window.showToast("Ödəniş Uğurla İcra Edildi!", "Kəsr fənni üçün imtahan ödənişi təsdiqləndi.");
+        };
+
+        window.handleStudentHomeworkSubmit = function(e) {
+            e.preventDefault();
+            const title = document.getElementById('hwTitleInput').value;
+            window.showToast("Uğurla Göndərildi!", `"${title}" müəllimə təqdim olundu.`);
+            document.getElementById('hwTitleInput').value = '';
+        };
+
+        window.generateStudentCertificate = function(e) {
+            e.preventDefault();
+            window.showToast("Arayış Hazırdır", "QR Kodlu Elektron Tələbə Arayışı endirildi.");
+        };
+
+        window.downloadOfficialTranscript = function() {
+            window.showToast("Transkript Hazırdır", "Rəsmi Akademik Transkript PDF yüklənir...");
+        };
+
+        window.handleAppealSubmit = function(e) {
+            e.preventDefault();
+            const course = document.getElementById('appealCourseSelect').value;
+            const type = document.getElementById('appealTypeSelect').value;
+
+            window.appealList.unshift({
+                id: `AP-${Math.floor(100 + Math.random() * 900)}`,
+                course: course,
+                type: type,
+                status: "Baxılır",
+                date: "İndi"
+            });
+
+            document.getElementById('appealReasonInput').value = '';
+            window.renderAppealsList();
+            window.showToast("Müraciət Göndərildi", "Apellyasiya komissiyasına müraciətiniz qeydə alındı.");
+            window.syncToCloud();
+        };
+
+        window.handleSendChatMessage = function(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInputText');
+            const txt = input.value.trim();
+            if (!txt) return;
+
+            window.chatMessages.push({
+                sender: window.currentUserRole === 'teacher' ? 'teacher' : 'student',
+                text: txt,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+
+            input.value = '';
+            window.renderChatMessages();
+            window.syncToCloud();
+        };
+
+        window.addEventListener('DOMContentLoaded', function() {
+            try {
+                const saved = localStorage.getItem('bbu_portal_state');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    window.applyRemoteState(data, false);
+                }
+            } catch(e){}
+
+            window.setupUniversalSSE();
+            window.quickFillStudent('Kərimov Tuncay');
+        });
+    </script>
+</body>
+</html>
