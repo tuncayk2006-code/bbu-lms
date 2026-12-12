@@ -98,17 +98,17 @@
                     <i class="fa-solid fa-graduation-cap"></i>
                 </div>
                 <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Bakı Biznes Universiteti</h1>
-                <p class="text-xs text-slate-500 mt-1">Tələbə Və Müəllim İnformasiya Sistemi (Portal v3.0)</p>
+                <p class="text-xs text-slate-500 mt-1">Vahid Elektron Təhsil və İdarəetmə Portalı</p>
             </div>
 
             <form onsubmit="handleLogin(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">İstifadəçi Adı</label>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">İstifadəçi Adı (FİN Kod)</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                            <i class="fa-solid fa-user text-sm"></i>
+                            <i class="fa-solid fa-id-card text-sm"></i>
                         </span>
-                        <input type="text" id="loginUsername" required placeholder="Tələbə adı və ya teacher" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition">
+                        <input type="text" id="loginUsername" maxlength="7" required placeholder="Məs: 7A1B2C3" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold uppercase tracking-widest focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition">
                     </div>
                 </div>
 
@@ -123,39 +123,13 @@
                 </div>
 
                 <div id="loginError" class="hidden p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-600 text-center font-semibold">
-                    İstifadəçi adı və ya şifrə yanlışdır! (Şifrə: 123)
+                    FİN kod və ya şifrə yanlışdır!
                 </div>
 
                 <button type="submit" class="w-full py-3.5 bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-bold rounded-xl text-sm shadow-lg shadow-brand-600/30 transition duration-150">
                     Sistemə Daxil Ol <i class="fa-solid fa-arrow-right-to-bracket ml-2"></i>
                 </button>
             </form>
-
-            <div class="mt-6 pt-6 border-t border-slate-100 text-center">
-                <p class="text-xs text-slate-400 mb-2 font-medium">Sürətli Giriş Məlumatları (Şifrə: 123):</p>
-                <div class="flex flex-col sm:flex-row justify-center gap-2 items-center">
-                    <select id="quickStudentSelect" onchange="quickFillStudent(this.value)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700 transition outline-none border border-slate-200 w-full sm:w-auto">
-                        <option value="">👨‍🎓 Tələbə Hesabı Seçin (13 Tələbə)...</option>
-                        <option value="Kərimov Tuncay">👨‍🎓 Kərimov Tuncay (20228190)</option>
-                        <option value="Əliyev Əli">👨‍🎓 Əliyev Əli (20228191)</option>
-                        <option value="Məhərrəmova Zəhra">👩‍🎓 Məhərrəmova Zəhra (20228192)</option>
-                        <option value="Meşədibəyli Jalə">👩‍🎓 Meşədibəyli Jalə (20228193)</option>
-                        <option value="Məmmədli Nurlan">👨‍🎓 Məmmədli Nurlan (20228194)</option>
-                        <option value="Məmmədova Aytac">👩‍🎓 Məmmədova Aytac (20228195)</option>
-                        <option value="Məmmədova Zəhra">👩‍🎓 Məmmədova Zəhra (20228196)</option>
-                        <option value="Məmmədova Səidə">👩‍🎓 Məmmədova Səidə (20228197)</option>
-                        <option value="Məmmədov Sərtac">👨‍🎓 Məmmədov Sərtac (20228198)</option>
-                        <option value="Məmmədzadə Nicat">👨‍🎓 Məmmədzadə Nicat (20228199)</option>
-                        <option value="Məmmədzadə Pənah">👨‍🎓 Məmmədzadə Pənah (20228200)</option>
-                        <option value="Məsimova Lalə">👩‍🎓 Məsimova Lalə (20228201)</option>
-                        <option value="Müzəfərli Maya">👩‍🎓 Müzəfərli Maya (20228202)</option>
-                    </select>
-
-                    <button type="button" onclick="quickFill('teacher')" class="w-full sm:w-auto px-4 py-2 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-xl text-xs font-bold text-brand-700 transition">
-                        👨‍🏫 Müəllim: teacher / 123
-                    </button>
-                </div>
-            </div>
         </div>
     </div>
 
@@ -629,22 +603,52 @@
 
             <div id="teacherSection" class="hidden space-y-6">
                 
-                <div class="bg-slate-900 rounded-3xl p-6 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
+                <!-- Dynamic Staff Hero Banner -->
+                <div id="staffHeroBanner" class="bg-slate-900 rounded-3xl p-6 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
                     <div class="flex items-center space-x-5">
-                        <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&h=150&fit=crop&crop=faces" alt="Zəkizadə Seyidmahir" class="w-20 h-20 rounded-2xl object-cover ring-4 ring-white/10 shadow-xl">
+                        <img id="staffHeroAvatar" src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&h=150&fit=crop&crop=faces" alt="Personal" class="w-20 h-20 rounded-2xl object-cover ring-4 ring-white/10 shadow-xl">
                         <div>
-                            <div class="flex items-center space-x-2 mb-1">
-                                <h1 class="text-2xl font-black">Zəkizadə Seyidmahir</h1>
-                                <span class="px-2.5 py-0.5 bg-brand-500/20 border border-brand-400/30 text-brand-300 text-[10px] font-bold rounded-full">Müəllim</span>
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <h1 id="staffHeroName" class="text-2xl font-black">Zəkizadə Seyidmahir</h1>
+                                <span id="staffRoleBadge" class="px-3 py-0.5 bg-brand-500/20 border border-brand-400/30 text-brand-300 text-[11px] font-bold rounded-full">Müəllim</span>
+                                <span id="staffAccessLevelBadge" class="px-2.5 py-0.5 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold rounded-full">Səlahiyyət Səviyyəsi: 1/6</span>
                             </div>
                             <p id="teacherDeptName" class="text-xs text-slate-300 font-medium">Bakı Biznes Universiteti - İnformasiya Texnologiyaları və Biznesin təşkili və bələdiyyə idarə etməsi kafedrası</p>
-                            <p class="text-[11px] text-slate-400 mt-1">Tədris olunan Qruplar: <span class="text-brand-300 font-bold">723C</span></p>
+                            <p id="staffSubInfo" class="text-[11px] text-slate-400 mt-1">Tədris olunan Qruplar: <span class="text-brand-300 font-bold">723C</span></p>
                         </div>
+                    </div>
+                    <div id="staffQuickStats" class="flex items-center space-x-4 bg-white/5 backdrop-blur-md p-4 rounded-2xl border border-white/10">
+                        <!-- Rendered dynamically based on RBAC role -->
                     </div>
                 </div>
 
-                <div class="space-y-4">
-                    <h3 class="font-bold text-slate-800 text-sm">Tədris Etdiyiniz Fənlər Və Qruplar</h3>
+                <!-- Dynamic Executive & Administrative Modules (Tutor, Kafedra, Dekan, Prorektor, Rektor) -->
+                <div id="adminRbacDashboard" class="hidden space-y-6">
+                    <!-- Role-Specific Top KPI Cards -->
+                    <div id="rbacKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+                    <!-- Role-Specific Navigation & Workspace -->
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-lg p-6 space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                            <div>
+                                <span id="rbacWorkspaceTag" class="text-[10px] font-extrabold uppercase tracking-wider text-brand-600 bg-brand-50 px-2.5 py-1 rounded-lg">İDARƏETMƏ PANELİ</span>
+                                <h2 id="rbacWorkspaceTitle" class="text-lg font-extrabold text-slate-900 mt-1">Səlahiyyətlər Üzrə Əməliyyatlar</h2>
+                            </div>
+                            <div id="rbacSubTabs" class="flex flex-wrap gap-2 bg-slate-100 p-1.5 rounded-2xl"></div>
+                        </div>
+
+                        <div id="rbacWorkspaceContent" class="space-y-4"></div>
+                    </div>
+                </div>
+
+                <!-- Teacher Subject Grid (Visible to Teacher, Kafedra, Dekan, Prorektor, Rektor) -->
+                <div id="teacherSubjectsWrapper" class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 id="subjectsSectionTitle" class="font-bold text-slate-800 text-sm">Tədris Etdiyiniz Fənlər Və Qruplar</h3>
+                        <span id="readOnlyViewNotice" class="hidden text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
+                            <i class="fa-solid fa-eye mr-1"></i> Rəhbərlik Nəzarəti Rejimi (Bütün jurnallara baxış açıqdır)
+                        </span>
+                    </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="teacherCoursesGrid"></div>
                 </div>
 
@@ -1095,16 +1099,116 @@
         window.currentUserRole = null;
         window.currentKafedraIndex = 0;
         window.activeStudentObj = null;
+        window.activeStaffObj = null;
 
-        // Pre-populated demo PDF syllabus topics for all courses
-        window.teacherSyllabusPdfs = [
-            { id: 101, topic: "Mövzu 1: Müasir İT İnfrastrukturu Və Biznes Sistemləri", desc: "I hissə mühazirə slaydları və arxitektura diaqramları", fileName: "IT_Infrastruktur_Movzu1.pdf", course: "İnformasiya texnologiyaları(İxtisas üzrə)", date: "15 Sent 2025" },
-            { id: 102, topic: "Mövzu 2: Korporativ ERP Və CRM Proqram Təminatları", desc: "SAP və Oracle ERP sistemlərinin praktiki müqayisəsi", fileName: "ERP_CRM_Systems_Movzu2.pdf", course: "İnformasiya texnologiyaları(İxtisas üzrə)", date: "22 Sent 2025" },
-            { id: 103, topic: "Mövzu 3: Bulud Texnologiyaları Və Məlumat Təhlükəsizliyi", desc: "AWS, Azure bulud servisləri və kibertəhlükəsizlik əsasları", fileName: "Cloud_Security_Movzu3.pdf", course: "İnformasiya texnologiyaları(İxtisas üzrə)", date: "29 Sent 2025" },
-            { id: 104, topic: "Mövzu 1: Beynəlxalq Biznes Mühiti Və Ticarət Prinsipləri", desc: "Qlobal ticarət təşkilatı və idxal-ixrac mexanizmləri", fileName: "Beynelxalq_Biznes_Movzu1.pdf", course: "Beynəlxalq biznes", date: "16 Sent 2025" },
-            { id: 105, topic: "Mövzu 2: Xarici İnvestisiyalar Və Transmilli Şirkətlər", desc: "TNC-lərin qlobal iqtisadiyyatdakı rolu", fileName: "TNC_Investisiya_Movzu2.pdf", course: "Beynəlxalq biznes", date: "23 Sent 2025" },
-            { id: 106, topic: "Mövzu 1: Audit Standartları Və Maliyyə Nəzarəti", desc: "Beynəlxalq Audit Standartları (ISA) üzrə təlimat", fileName: "Audit_Standartlari_Movzu1.pdf", course: "Audit", date: "17 Sent 2025" },
-            { id: 107, topic: "Mövzu 1: Effektiv Kommunikasiya Və Təqdimat Bacarıqları", desc: "Liderlik və komanda işi üzrə mühazirə qeydləri", fileName: "Yumsag_Bacariqlar_Movzu1.pdf", course: "Yumşaq bacarıqlar", date: "18 Sent 2025" }
+        // Unified Staff Accounts Registry (Role-Based Access Control - RBAC via FIN Code)
+        window.staffAccounts = {
+            "7T1M001": {
+                fin: "7T1M001",
+                role: "teacher",
+                level: 1,
+                name: "Zəkizadə Seyidmahir",
+                roleTitle: "Müəllim",
+                dept: "Bakı Biznes Universiteti - İnformasiya Texnologiyaları və Biznesin təşkili kafedrası",
+                subInfo: "Tədris olunan Qruplar: 723C | Fənlər: İT, Beynəlxalq biznes",
+                avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&h=150&fit=crop&crop=faces",
+                badgeColor: "bg-brand-500/20 border-brand-400/30 text-brand-300",
+                kpis: [
+                    { label: "Tədris Qrupu", value: "723C (13 Tələbə)", color: "text-brand-300" },
+                    { label: "Yüklənmiş PDF", value: "7 Material", color: "text-emerald-300" }
+                ]
+            },
+            "7T2Y002": {
+                fin: "7T2Y002",
+                role: "tutor",
+                level: 2,
+                name: "Əliyeva Nərmin",
+                roleTitle: "Tyutor (Akademik Məsləhətçi)",
+                dept: "Biznes və Menecment Fakültəsi — Tyutor Xidməti",
+                subInfo: "Nəzarət Qrupları: 723A, 723B, 723C (Cəmi 42 Tələbə)",
+                avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&h=150&fit=crop&crop=faces",
+                badgeColor: "bg-sky-500/20 border-sky-400/30 text-sky-300",
+                kpis: [
+                    { label: "Kurasiya Qrupları", value: "3 Qrup (42 Tələbə)", color: "text-sky-300" },
+                    { label: "Qayıb Riski Olan", value: "2 Tələbə", color: "text-rose-300" }
+                ]
+            },
+            "7K3M003": {
+                fin: "7K3M003",
+                role: "kafedra",
+                level: 3,
+                name: "Prof. Həsənov Kamran",
+                roleTitle: "Kafedra Müdiri",
+                dept: "İnformasiya Texnologiyaları və İdarəetmə Kafedrası",
+                subInfo: "Kafedra Heyəti: 14 Müəllim | Aktiv Fənn Sayı: 18 Fənn",
+                avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&h=150&fit=crop&crop=faces",
+                badgeColor: "bg-indigo-500/20 border-indigo-400/30 text-indigo-300",
+                kpis: [
+                    { label: "Kafedra Müəllimləri", value: "14 Müəllim", color: "text-indigo-300" },
+                    { label: "Silabus Tamamlanması", value: "96.5%", color: "text-emerald-300" }
+                ]
+            },
+            "7D4K004": {
+                fin: "7D4K004",
+                role: "dekan",
+                level: 4,
+                name: "Doç. Quliyev Rəşad",
+                roleTitle: "Fakültə Dekanı",
+                dept: "Biznes və Menecment Fakültəsi Dekanlığı",
+                subInfo: "Fakültə Kontingenti: 680 Tələbə | 24 Akademik Qrup",
+                avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=faces",
+                badgeColor: "bg-amber-500/20 border-amber-400/30 text-amber-300",
+                kpis: [
+                    { label: "Fakültə ÜOMG", value: "82.7 Bal", color: "text-amber-300" },
+                    { label: "Gözləyən Apellyasiya", value: "3 Müraciət", color: "text-rose-300" }
+                ]
+            },
+            "7P5R005": {
+                fin: "7P5R005",
+                role: "prorektor",
+                level: 5,
+                name: "Prof. Məmmədov Elçin",
+                roleTitle: "Tədris İşləri Üzrə Prorektor",
+                dept: "Bakı Biznes Universiteti — Rektorluq",
+                subInfo: "Nəzarət Sahəsi: Bütün Fakültələr (3 Fakültə, 11 Kafedra)",
+                avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=faces",
+                badgeColor: "bg-purple-500/20 border-purple-400/30 text-purple-300",
+                kpis: [
+                    { label: "Universitet ÜOMG", value: "81.4 Bal", color: "text-purple-300" },
+                    { label: "İmtahan Buraxılış Faizi", value: "94.2%", color: "text-emerald-300" }
+                ]
+            },
+            "7R6K006": {
+                fin: "7R6K006",
+                role: "rektor",
+                level: 6,
+                name: "Prof. Abbasov İbad",
+                roleTitle: "Universitet Rektoru",
+                dept: "Bakı Biznes Universiteti — Ali İdarəetmə",
+                subInfo: "Tam Səlahiyyətli İdarəetmə | Bütün Fakültə, Kafedra və Maliyyə Hesabatları",
+                avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=faces",
+                badgeColor: "bg-rose-500/20 border-rose-400/30 text-rose-300",
+                kpis: [
+                    { label: "Ümumi Tələbə Sayı", value: "3,450 Tələbə", color: "text-amber-300" },
+                    { label: "Təqaüd Fondu İcrası", value: "98.8%", color: "text-emerald-300" }
+                ]
+            }
+        };
+        // 13 Students List with unique FIN Codes
+        window.studentList723C = [
+            { id: "20228190", fin: "7S1K001", name: "Kərimov Tuncay", qayib: "4 saat", seminar: 6, attendancePts: 3, serbestPts: 4, examPts: 0, k1: 8, k2: 9, k3: 9, feedback: "Təqdimat yaxşı alınıb, istinadları artırın.", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228191", fin: "7S1A002", name: "Əliyev Əli", qayib: "2 saat", seminar: 7, attendancePts: 4, serbestPts: 3, examPts: 0, k1: 7, k2: 8, k3: 8, feedback: "Nəzəriyyə hissəsi düzgündür.", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228192", fin: "7S1M003", name: "Məhərrəmova Zəhra", qayib: "0 saat", seminar: 9, attendancePts: 4, serbestPts: 5, examPts: 0, k1: 9, k2: 9, k3: 10, feedback: "Mükəmməl sərbəst iş!", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228193", fin: "7S1J004", name: "Meşədibəyli Jalə", qayib: "2 saat", seminar: 8, attendancePts: 3, serbestPts: 4, examPts: 0, k1: 8, k2: 8, k3: 9, feedback: "Yaxşı tərtib olunub.", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228194", fin: "7S1N005", name: "Məmmədli Nurlan", qayib: "6 saat", seminar: 6, attendancePts: 2, serbestPts: 3, examPts: 0, k1: 7, k2: 7, k3: 8, feedback: "Qayıblarınızı azaldın.", avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228195", fin: "7S1A006", name: "Məmmədova Aytac", qayib: "0 saat", seminar: 9, attendancePts: 4, serbestPts: 5, examPts: 0, k1: 9, k2: 9, k3: 9, feedback: "Əla analitik təhlil.", avatar: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228196", fin: "7S1Z007", name: "Məmmədova Zəhra", qayib: "2 saat", seminar: 8, attendancePts: 3, serbestPts: 4, examPts: 0, k1: 8, k2: 8, k3: 9, feedback: "Gözəl hazırlanıb.", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228197", fin: "7S1S008", name: "Məmmədova Səidə", qayib: "4 saat", seminar: 7, attendancePts: 3, serbestPts: 3, examPts: 0, k1: 7, k2: 8, k3: 8, feedback: "Sərbəst iş qəbul edildi.", avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228198", fin: "7S1S009", name: "Məmmədov Sərtac", qayib: "2 saat", seminar: 8, attendancePts: 3, serbestPts: 4, examPts: 0, k1: 8, k2: 8, k3: 9, feedback: "Diaqramlar əla əlavə olunub.", avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228199", fin: "7S1N010", name: "Məmmədzadə Nicat", qayib: "0 saat", seminar: 9, attendancePts: 4, serbestPts: 5, examPts: 0, k1: 9, k2: 9, k3: 10, feedback: "Mükəmməl nəticə.", avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228200", fin: "7S1P011", name: "Məmmədzadə Pənah", qayib: "4 saat", seminar: 7, attendancePts: 3, serbestPts: 3, examPts: 0, k1: 7, k2: 8, k3: 7, feedback: "Kafi nəticə.", avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228201", fin: "7S1L012", name: "Məsimova Lalə", qayib: "2 saat", seminar: 8, attendancePts: 3, serbestPts: 4, examPts: 0, k1: 8, k2: 9, k3: 9, feedback: "Təbriklər, yaxşı işdir.", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&h=150&fit=crop&crop=faces" },
+            { id: "20228202", fin: "7S1M013", name: "Müzəfərli Maya", qayib: "0 saat", seminar: 9, attendancePts: 4, serbestPts: 5, examPts: 0, k1: 9, k2: 9, k3: 10, feedback: "Yüksək bal yazıldı.", avatar: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=150&h=150&fit=crop&crop=faces" }
         ];
 
         window.kafedralar = [
@@ -1191,17 +1295,123 @@
             return n1.includes(n2) || n2.includes(n1) || n1 === n2;
         };
 
-        window.quickFill = function(role) {
+        window.handleLogin = function(e) {
+            if (e) e.preventDefault();
+            const finInput = document.getElementById('loginUsername').value.trim().toUpperCase();
+            const password = document.getElementById('loginPassword').value.trim();
+            const errBox = document.getElementById('loginError');
+
+            if (password !== '123') {
+                if (errBox) errBox.classList.remove('hidden');
+                return;
+            }
+
+            // 1. Check Staff Accounts by FIN Code
+            if (window.staffAccounts[finInput]) {
+                if (errBox) errBox.classList.add('hidden');
+                const staff = window.staffAccounts[finInput];
+                window.currentUserRole = staff.role;
+                window.activeStaffObj = staff;
+
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('appWorkspace').classList.remove('hidden');
+                document.getElementById('teacherSection').classList.remove('hidden');
+                document.getElementById('studentSection').classList.add('hidden');
+                document.getElementById('kafedraSwitchBtn').classList.remove('hidden');
+
+                // Header Profile
+                document.getElementById('navUserName').textContent = staff.name;
+                document.getElementById('navUserRole').textContent = `${staff.roleTitle} (FİN: ${staff.fin})`;
+                document.getElementById('navAvatar').src = staff.avatar;
+
+                // Staff Hero Banner
+                document.getElementById('staffHeroName').textContent = staff.name;
+                document.getElementById('staffHeroAvatar').src = staff.avatar;
+                document.getElementById('staffRoleBadge').textContent = staff.roleTitle;
+                document.getElementById('staffRoleBadge').className = `px-3 py-0.5 border text-[11px] font-bold rounded-full ${staff.badgeColor}`;
+                document.getElementById('staffAccessLevelBadge').textContent = `FİN: ${staff.fin} • Səviyyə: ${staff.level}/6`;
+                document.getElementById('teacherDeptName').textContent = staff.dept;
+                document.getElementById('staffSubInfo').innerHTML = `<span class="text-brand-300 font-semibold">${staff.subInfo}</span>`;
+
+                // Quick Stats in Banner
+                const statsBox = document.getElementById('staffQuickStats');
+                if (statsBox) {
+                    statsBox.innerHTML = staff.kpis.map((k, idx) => `
+                        <div class="text-center px-3 ${idx === 0 ? 'border-r border-white/10' : ''}">
+                            <span class="block text-[10px] uppercase font-bold text-slate-400">${k.label}</span>
+                            <span class="text-lg font-extrabold ${k.color}">${k.value}</span>
+                        </div>
+                    `).join('');
+                }
+
+                window.configureRbacInterface(staff);
+                window.renderTeacherCourses();
+                window.renderTeacherJournal();
+                window.renderTeacherKollokviumTable();
+                window.renderTeacherSerbestIs();
+                window.renderTeacherSyllabusList();
+                window.showToast(`Xoş gəldiniz, ${staff.roleTitle}!`, `${staff.name} olaraq FİN kodunuzla daxil oldunuz.`);
+                window.renderNotifications();
+                return;
+            }
+
+            // 2. Check Student Accounts by FIN Code
+            const foundStudent = window.studentList723C.find(s => s.fin.toUpperCase() === finInput);
+
+            if (foundStudent) {
+                if (errBox) errBox.classList.add('hidden');
+                window.currentUserRole = 'student';
+                window.activeStudentObj = foundStudent;
+                window.activeStaffObj = null;
+
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('appWorkspace').classList.remove('hidden');
+                document.getElementById('studentSection').classList.remove('hidden');
+                document.getElementById('teacherSection').classList.add('hidden');
+                document.getElementById('kafedraSwitchBtn').classList.add('hidden');
+
+                document.getElementById('navUserName').textContent = foundStudent.name;
+                document.getElementById('navUserRole').textContent = `Tələbə (FİN: ${foundStudent.fin})`;
+                document.getElementById('navAvatar').src = foundStudent.avatar;
+
+                document.getElementById('studentHeroName').textContent = foundStudent.name;
+                document.getElementById('studentProfileAvatar').src = foundStudent.avatar;
+                document.getElementById('studentHeroSub').textContent = `İxtisas: Biznesin İdarə Edilməsi | Kurs: 3 | Qrup: 723C (FİN: ${foundStudent.fin} / İD: ${foundStudent.id})`;
+
+                // Calculate Exam Eligibility
+                const totalEntrance = foundStudent.attendancePts + foundStudent.seminar + foundStudent.serbestPts;
+                const qayibHours = parseInt(foundStudent.qayib) || 0;
+                const badge = document.getElementById('studentExamEligibilityBadge');
+                if (badge) {
+                    if (totalEntrance >= 17 && qayibHours <= 8) {
+                        badge.className = "px-2.5 py-0.5 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold rounded-full";
+                        badge.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> İmtahana Buraxılır (${totalEntrance} Bal)`;
+                    } else {
+                        badge.className = "px-2.5 py-0.5 bg-rose-500/20 border border-rose-400/30 text-rose-300 text-[10px] font-bold rounded-full";
+                        badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> İmtahana Buraxılmır (Limit Aşıb)`;
+                    }
+                }
+
+                window.switchTab('tabCari');
+                window.showToast("Xoş gəldiniz!", `${foundStudent.name}, şəxsi tələbə kabinetinizə daxil oldunuz.`);
+                window.renderNotifications();
+                return;
+            }
+
+            // If FIN not matched
+            if (errBox) {
+                errBox.textContent = "Daxil etdiyiniz FİN kod sistemdə tapılmadı və ya şifrə yanlışdır!";
+                errBox.classList.remove('hidden');
+            }
+        };
+
+        window.quickFillStaff = function(roleKey) {
+            if (!roleKey) return;
             const userInp = document.getElementById('loginUsername');
             const passInp = document.getElementById('loginPassword');
             if (userInp && passInp) {
-                if (role === 'teacher') {
-                    userInp.value = 'teacher';
-                    passInp.value = '123';
-                } else {
-                    userInp.value = 'Kərimov Tuncay';
-                    passInp.value = '123';
-                }
+                userInp.value = roleKey;
+                passInp.value = '123';
             }
         };
 
@@ -1227,24 +1437,52 @@
             }
             if (errBox) errBox.classList.add('hidden');
 
-            if (username.toLowerCase() === 'teacher') {
-                window.currentUserRole = 'teacher';
+            const staffKey = username.toLowerCase();
+            if (window.staffAccounts[staffKey]) {
+                const staff = window.staffAccounts[staffKey];
+                window.currentUserRole = staff.role;
+                window.activeStaffObj = staff;
+
                 document.getElementById('loginScreen').classList.add('hidden');
                 document.getElementById('appWorkspace').classList.remove('hidden');
                 document.getElementById('teacherSection').classList.remove('hidden');
                 document.getElementById('studentSection').classList.add('hidden');
                 document.getElementById('kafedraSwitchBtn').classList.remove('hidden');
 
-                document.getElementById('navUserName').textContent = 'Zəkizadə Seyidmahir';
-                document.getElementById('navUserRole').textContent = 'Müəllim';
-                document.getElementById('navAvatar').src = 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&h=150&fit=crop&crop=faces';
+                // Header Profile
+                document.getElementById('navUserName').textContent = staff.name;
+                document.getElementById('navUserRole').textContent = staff.roleTitle;
+                document.getElementById('navAvatar').src = staff.avatar;
+
+                // Staff Hero Banner
+                document.getElementById('staffHeroName').textContent = staff.name;
+                document.getElementById('staffHeroAvatar').src = staff.avatar;
+                document.getElementById('staffRoleBadge').textContent = staff.roleTitle;
+                document.getElementById('staffRoleBadge').className = `px-3 py-0.5 border text-[11px] font-bold rounded-full ${staff.badgeColor}`;
+                document.getElementById('staffAccessLevelBadge').textContent = `Səlahiyyət Səviyyəsi: ${staff.level} / 6`;
+                document.getElementById('teacherDeptName').textContent = staff.dept;
+                document.getElementById('staffSubInfo').innerHTML = `<span class="text-brand-300 font-semibold">${staff.subInfo}</span>`;
+
+                // Quick Stats in Banner
+                const statsBox = document.getElementById('staffQuickStats');
+                if (statsBox) {
+                    statsBox.innerHTML = staff.kpis.map((k, idx) => `
+                        <div class="text-center px-3 ${idx === 0 ? 'border-r border-white/10' : ''}">
+                            <span class="block text-[10px] uppercase font-bold text-slate-400">${k.label}</span>
+                            <span class="text-lg font-extrabold ${k.color}">${k.value}</span>
+                        </div>
+                    `).join('');
+                }
+
+                // Configure RBAC Views based on Role Level
+                window.configureRbacInterface(staff);
 
                 window.renderTeacherCourses();
                 window.renderTeacherJournal();
                 window.renderTeacherKollokviumTable();
                 window.renderTeacherSerbestIs();
                 window.renderTeacherSyllabusList();
-                window.showToast("Xoş gəldiniz!", "Müəllim kabinetinə daxil oldunuz.");
+                window.showToast(`Xoş gəldiniz, ${staff.roleTitle}!`, `${staff.name} olaraq vahid personal sisteminə daxil oldunuz.`);
             } else {
                 const foundStudent = window.studentList723C.find(s => 
                     window.isCourseMatch(s.name, username) || window.isCourseMatch(username, s.name)
@@ -1252,6 +1490,7 @@
 
                 window.currentUserRole = 'student';
                 window.activeStudentObj = foundStudent;
+                window.activeStaffObj = null;
 
                 document.getElementById('loginScreen').classList.add('hidden');
                 document.getElementById('appWorkspace').classList.remove('hidden');
@@ -1287,8 +1526,295 @@
             window.renderNotifications();
         };
 
+        window.configureRbacInterface = function(staff) {
+            const adminDash = document.getElementById('adminRbacDashboard');
+            const subjectsWrapper = document.getElementById('teacherSubjectsWrapper');
+            const courseWorkspace = document.getElementById('teacherCourseWorkspace');
+            const readOnlyNotice = document.getElementById('readOnlyViewNotice');
+            const subjectsTitle = document.getElementById('subjectsSectionTitle');
+
+            if (courseWorkspace) courseWorkspace.classList.add('hidden');
+
+            if (staff.role === 'teacher') {
+                // Teacher sees standard teaching workspace only
+                if (adminDash) adminDash.classList.add('hidden');
+                if (subjectsWrapper) subjectsWrapper.classList.remove('hidden');
+                if (readOnlyNotice) readOnlyNotice.classList.add('hidden');
+                if (subjectsTitle) subjectsTitle.textContent = "Tədris Etdiyiniz Fənlər Və Qruplar";
+                return;
+            }
+
+            // Higher roles (Tutor, Kafedra, Dekan, Prorektor, Rektor) see RBAC Management Panel
+            if (adminDash) adminDash.classList.remove('hidden');
+            if (subjectsTitle) subjectsTitle.textContent = "Fənlər Və Elektron Jurnallara Nəzarət (723C Qrupu)";
+            if (readOnlyNotice) readOnlyNotice.classList.remove('hidden');
+
+            // Tutor does not edit teacher syllabus/grades directly unless inspecting, others have oversight
+            if (staff.role === 'tutor') {
+                if (subjectsWrapper) subjectsWrapper.classList.add('hidden');
+            } else {
+                if (subjectsWrapper) subjectsWrapper.classList.remove('hidden');
+            }
+
+            window.renderRbacDashboard(staff.role);
+        };
+
+        window.renderRbacDashboard = function(role) {
+            const kpiGrid = document.getElementById('rbacKpiGrid');
+            const subTabs = document.getElementById('rbacSubTabs');
+            const tag = document.getElementById('rbacWorkspaceTag');
+            const title = document.getElementById('rbacWorkspaceTitle');
+            if (!kpiGrid || !subTabs) return;
+
+            if (role === 'tutor') {
+                tag.textContent = "TYUTOR KURASİYA PANELİ";
+                title.textContent = "Qrup Davamiyyəti, Qayıb Nəzarəti Və Tələbə Dəstəyi";
+                kpiGrid.innerHTML = `
+                    <div class="bg-sky-50 border border-sky-200 p-4 rounded-2xl"><span class="text-xs font-bold text-sky-700">Kurasiya Qrupu</span><h3 class="text-2xl font-black text-sky-900 mt-1">723C (13 Tələbə)</h3></div>
+                    <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl"><span class="text-xs font-bold text-emerald-700">Orta Davamiyyət</span><h3 class="text-2xl font-black text-emerald-900 mt-1">93.1%</h3></div>
+                    <div class="bg-rose-50 border border-rose-200 p-4 rounded-2xl"><span class="text-xs font-bold text-rose-700">Limitə Yaxın Tələbə</span><h3 class="text-2xl font-black text-rose-900 mt-1">1 Tələbə (6 saat)</h3></div>
+                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl"><span class="text-xs font-bold text-amber-700">Arayış Sorğuları</span><h3 class="text-2xl font-black text-amber-900 mt-1">4 Təsdiqlənmiş</h3></div>
+                `;
+                subTabs.innerHTML = `
+                    <button onclick="window.renderRbacTabContent('tutor_attendance')" class="px-3.5 py-2 bg-white shadow-sm rounded-xl text-xs font-bold text-slate-800">📋 Qrup Davamiyyət Hesabatı</button>
+                    <button onclick="window.renderRbacTabContent('tutor_warnings')" class="px-3.5 py-2 hover:bg-white rounded-xl text-xs font-bold text-slate-600">⚠️ Qayıb Xəbərdarlığı Göndər</button>
+                `;
+                window.renderRbacTabContent('tutor_attendance');
+            } else if (role === 'kafedra') {
+                tag.textContent = "KAFEDRA MÜDİRİ PANELİ";
+                title.textContent = "Kafedra Müəllimlərinin Fəaliyyəti Və Fənn Monitorinqi";
+                kpiGrid.innerHTML = `
+                    <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-2xl"><span class="text-xs font-bold text-indigo-700">Kafedra Müəllimləri</span><h3 class="text-2xl font-black text-indigo-900 mt-1">14 Müəllim</h3></div>
+                    <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl"><span class="text-xs font-bold text-emerald-700">Yüklənmiş Silabuslar</span><h3 class="text-2xl font-black text-emerald-900 mt-1">100% Tam</h3></div>
+                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl"><span class="text-xs font-bold text-amber-700">Kollokvium İcrası</span><h3 class="text-2xl font-black text-amber-900 mt-1">Aktiv (2-ci mərhələ)</h3></div>
+                    <div class="bg-brand-50 border border-brand-200 p-4 rounded-2xl"><span class="text-xs font-bold text-brand-700">Açıq Dərs Qiymətləndirməsi</span><h3 class="text-2xl font-black text-brand-900 mt-1">4.8 / 5.0</h3></div>
+                `;
+                subTabs.innerHTML = `
+                    <button onclick="window.renderRbacTabContent('kafedra_teachers')" class="px-3.5 py-2 bg-white shadow-sm rounded-xl text-xs font-bold text-slate-800">👨‍🏫 Müəllimlərin Jurnal İntizamı</button>
+                    <button onclick="window.renderRbacTabContent('kafedra_syllabus')" class="px-3.5 py-2 hover:bg-white rounded-xl text-xs font-bold text-slate-600">📚 Kafedra PDF Materialları</button>
+                `;
+                window.renderRbacTabContent('kafedra_teachers');
+            } else if (role === 'dekan') {
+                tag.textContent = "FAKÜLTƏ DEKANI PANELİ";
+                title.textContent = "Fakültə Üzrə Akademik Göstəricilər Və Apellyasiya Təsdiqi";
+                kpiGrid.innerHTML = `
+                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl"><span class="text-xs font-bold text-amber-700">Fakültə Tələbələri</span><h3 class="text-2xl font-black text-amber-900 mt-1">680 Tələbə</h3></div>
+                    <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl"><span class="text-xs font-bold text-emerald-700">İmtahana Buraxılan</span><h3 class="text-2xl font-black text-emerald-900 mt-1">648 Tələbə (95%)</h3></div>
+                    <div class="bg-rose-50 border border-rose-200 p-4 rounded-2xl"><span class="text-xs font-bold text-rose-700">Apellyasiya Müraciətləri</span><h3 class="text-2xl font-black text-rose-900 mt-1">${window.appealList.length} Müraciət</h3></div>
+                    <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-2xl"><span class="text-xs font-bold text-indigo-700">Əlaçı Tələbə Sayı</span><h3 class="text-2xl font-black text-indigo-900 mt-1">94 Tələbə</h3></div>
+                `;
+                subTabs.innerHTML = `
+                    <button onclick="window.renderRbacTabContent('dekan_appeals')" class="px-3.5 py-2 bg-white shadow-sm rounded-xl text-xs font-bold text-slate-800">⚖️ Apellyasiya Qərarları</button>
+                    <button onclick="window.renderRbacTabContent('dekan_groups')" class="px-3.5 py-2 hover:bg-white rounded-xl text-xs font-bold text-slate-600">📊 Fakültə Qrupları Reytinqi</button>
+                `;
+                window.renderRbacTabContent('dekan_appeals');
+            } else if (role === 'prorektor') {
+                tag.textContent = "TƏDRİS İŞLƏRİ ÜZRƏ PROREKTOR PANELİ";
+                title.textContent = "Fakültələrarası Akademik Keyfiyyət Və İmtahan Analitikası";
+                kpiGrid.innerHTML = `
+                    <div class="bg-purple-50 border border-purple-200 p-4 rounded-2xl"><span class="text-xs font-bold text-purple-700">Aktiv Fakültələr</span><h3 class="text-2xl font-black text-purple-900 mt-1">3 Fakültə</h3></div>
+                    <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl"><span class="text-xs font-bold text-emerald-700">Ümumi Müvəffəqiyyət</span><h3 class="text-2xl font-black text-emerald-900 mt-1">89.6%</h3></div>
+                    <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-2xl"><span class="text-xs font-bold text-indigo-700">Elektron Jurnal Aktivliyi</span><h3 class="text-2xl font-black text-indigo-900 mt-1">99.1%</h3></div>
+                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl"><span class="text-xs font-bold text-amber-700">Akademik Borclu (Kəsr)</span><h3 class="text-2xl font-black text-amber-900 mt-1">4.8%</h3></div>
+                `;
+                subTabs.innerHTML = `
+                    <button onclick="window.renderRbacTabContent('prorektor_faculties')" class="px-3.5 py-2 bg-white shadow-sm rounded-xl text-xs font-bold text-slate-800">🏛️ Fakültələrin Müqayisəli Hesabatı</button>
+                    <button onclick="window.renderRbacTabContent('dekan_appeals')" class="px-3.5 py-2 hover:bg-white rounded-xl text-xs font-bold text-slate-600">⚖️ Apellyasiya Nəzarəti</button>
+                `;
+                window.renderRbacTabContent('prorektor_faculties');
+            } else if (role === 'rektor') {
+                tag.textContent = "REKTOR — ALİ İDARƏETMƏ VƏ STRATEJİ PANEL";
+                title.textContent = "Bakı Biznes Universiteti Ümumi İdarəetmə Lövhəsi";
+                kpiGrid.innerHTML = `
+                    <div class="bg-slate-900 text-white p-4 rounded-2xl"><span class="text-xs font-bold text-amber-400">Ümumi Tələbə Kontingenti</span><h3 class="text-2xl font-black mt-1">3,450 Tələbə</h3></div>
+                    <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl"><span class="text-xs font-bold text-emerald-700">Professor-Müəllim Heyəti</span><h3 class="text-2xl font-black text-emerald-900 mt-1">215 Əməkdaş</h3></div>
+                    <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-2xl"><span class="text-xs font-bold text-indigo-700">Təqaüd Alan Tələbələr</span><h3 class="text-2xl font-black text-indigo-900 mt-1">1,120 Tələbə</h3></div>
+                    <div class="bg-rose-50 border border-rose-200 p-4 rounded-2xl"><span class="text-xs font-bold text-rose-700">İllik Büdcə / Ödəniş İcrası</span><h3 class="text-2xl font-black text-rose-900 mt-1">97.4%</h3></div>
+                `;
+                subTabs.innerHTML = `
+                    <button onclick="window.renderRbacTabContent('rektor_order')" class="px-3.5 py-2 bg-slate-900 text-white shadow-sm rounded-xl text-xs font-bold">👑 Universitetə Rəsmi Əmr / Elan Ver</button>
+                    <button onclick="window.renderRbacTabContent('prorektor_faculties')" class="px-3.5 py-2 hover:bg-white rounded-xl text-xs font-bold text-slate-600">🏛️ Fakültələr Üzrə İcmal</button>
+                    <button onclick="window.renderRbacTabContent('dekan_appeals')" class="px-3.5 py-2 hover:bg-white rounded-xl text-xs font-bold text-slate-600">⚖️ Yekun Apellyasiya Təsdiqi</button>
+                `;
+                window.renderRbacTabContent('rektor_order');
+            }
+        };
+
+        window.renderRbacTabContent = function(tabKey) {
+            const box = document.getElementById('rbacWorkspaceContent');
+            if (!box) return;
+
+            if (tabKey === 'tutor_attendance') {
+                box.innerHTML = `
+                    <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3">Tələbə (İD)</th>
+                                    <th class="p-3 text-center">Ümumi Qayıb</th>
+                                    <th class="p-3 text-center">Giriş Balı</th>
+                                    <th class="p-3 text-center">Tyutor Statusu</th>
+                                    <th class="p-3 text-right">Əməliyyat</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${window.studentList723C.map(s => {
+                                    const q = parseInt(s.qayib) || 0;
+                                    const total = s.attendancePts + s.seminar + s.serbestPts;
+                                    return `
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="p-3 font-bold text-slate-800">${s.name} (${s.id})</td>
+                                            <td class="p-3 text-center font-bold ${q >= 6 ? 'text-rose-600' : 'text-slate-700'}">${s.qayib}</td>
+                                            <td class="p-3 text-center font-extrabold text-brand-600">${total} / 50</td>
+                                            <td class="p-3 text-center">
+                                                ${q >= 6 ? '<span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-full font-bold text-[10px]">Riskli Limit</span>' : '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full font-bold text-[10px]">Normal</span>'}
+                                            </td>
+                                            <td class="p-3 text-right">
+                                                <button onclick="window.sendTutorWarning('${s.name}')" class="px-3 py-1 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-[10px] font-bold">Bildiriş Göndər</button>
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            } else if (tabKey === 'tutor_warnings') {
+                box.innerHTML = `
+                    <div class="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex flex-col sm:flex-row justify-between items-center gap-4">
+                        <div>
+                            <h4 class="font-bold text-xs text-rose-900">Məmmədli Nurlan (20228194) — 6 saat qayıb</h4>
+                            <p class="text-[11px] text-rose-700">Daha 4 saat qayıb olarsa fəndən kəsilmə təhlükəsi yaranacaq.</p>
+                        </div>
+                        <button onclick="window.sendTutorWarning('Məmmədli Nurlan')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow">Rəsmi Xəbərdarlıq Göndər</button>
+                    </div>
+                `;
+            } else if (tabKey === 'kafedra_teachers') {
+                box.innerHTML = `
+                    <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3">Müəllim</th>
+                                    <th class="p-3">Tədris Etdiyi Fənn</th>
+                                    <th class="p-3 text-center">Qrup</th>
+                                    <th class="p-3 text-center">Jurnal Doluluğu</th>
+                                    <th class="p-3 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr><td class="p-3 font-bold">Zəkizadə Seyidmahir</td><td class="p-3">İnformasiya texnologiyaları</td><td class="p-3 text-center font-bold">723C</td><td class="p-3 text-center text-emerald-600 font-extrabold">100%</td><td class="p-3 text-center"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">Nümunəvi</span></td></tr>
+                                <tr><td class="p-3 font-bold">Doç. Rəşad Qasımov</td><td class="p-3">Audit və Maliyyə nəzarəti</td><td class="p-3 text-center font-bold">723C</td><td class="p-3 text-center text-emerald-600 font-extrabold">96%</td><td class="p-3 text-center"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">Aktiv</span></td></tr>
+                                <tr><td class="p-3 font-bold">Müəllim Leyla Sadıqova</td><td class="p-3">Yumşaq bacarıqlar</td><td class="p-3 text-center font-bold">723C</td><td class="p-3 text-center text-emerald-600 font-extrabold">98%</td><td class="p-3 text-center"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">Aktiv</span></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            } else if (tabKey === 'kafedra_syllabus') {
+                box.innerHTML = `<p class="text-xs text-slate-600 font-medium">Kafedra üzrə bütün fənlərin mühazirə PDF-ləri təsdiqlənmişdir (${window.teacherSyllabusPdfs.length} aktiv fayl).</p>`;
+            } else if (tabKey === 'dekan_appeals') {
+                box.innerHTML = `
+                    <div class="space-y-3">
+                        ${window.appealList.map((a, idx) => `
+                            <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                                <div>
+                                    <span class="text-[10px] font-extrabold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">${a.id} • ${a.date}</span>
+                                    <h4 class="font-bold text-xs text-slate-900 mt-1">${a.course} — ${a.type}</h4>
+                                    <p class="text-[11px] text-slate-500">Status: <span class="font-bold text-amber-700">${a.status}</span></p>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <button onclick="window.resolveAppeal(${idx}, 'Təsdiqləndi (Bal yeniləndi)')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold">Təsdiqlə</button>
+                                    <button onclick="window.resolveAppeal(${idx}, 'Rədd edildi')" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold">Rədd Et</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (tabKey === 'dekan_groups' || tabKey === 'prorektor_faculties') {
+                box.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-1">
+                            <h4 class="font-extrabold text-slate-900">Biznes və Menecment Fakültəsi</h4>
+                            <p class="text-slate-500">Tələbə: 1,420 | Orta ÜOMG: <span class="font-bold text-emerald-600">83.4</span></p>
+                        </div>
+                        <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-1">
+                            <h4 class="font-extrabold text-slate-900">İqtisadiyyat və İdarəetmə Fakültəsi</h4>
+                            <p class="text-slate-500">Tələbə: 1,180 | Orta ÜOMG: <span class="font-bold text-indigo-600">80.9</span></p>
+                        </div>
+                        <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-1">
+                            <h4 class="font-extrabold text-slate-900">Mühasibat Uçotu və Maliyyə</h4>
+                            <p class="text-slate-500">Tələbə: 850 | Orta ÜOMG: <span class="font-bold text-amber-600">79.8</span></p>
+                        </div>
+                    </div>
+                `;
+            } else if (tabKey === 'rektor_order') {
+                box.innerHTML = `
+                    <form onsubmit="window.handleRectorAnnouncement(event)" class="space-y-3 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                        <h4 class="font-extrabold text-xs text-slate-900 flex items-center space-x-2">
+                            <i class="fa-solid fa-crown text-amber-500"></i>
+                            <span>Bütün Universitet Heyəti Və Tələbələr Üçün Rəsmi Rektorluq Əmri / Elanı</span>
+                        </h4>
+                        <input type="text" id="rektorOrderTitle" required placeholder="Məs: Payız/Yaz İmtahan Sessiyasının Başlanması Haqqında Rəsmi Əmr" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-bold outline-none">
+                        <textarea id="rektorOrderBody" required rows="3" placeholder="Rəsmi mətn..." class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs outline-none"></textarea>
+                        <button type="submit" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md">
+                            Bütün Universitetə Yayımla
+                        </button>
+                    </form>
+                `;
+            }
+        };
+
+        window.sendTutorWarning = function(studentName) {
+            window.notificationsList.unshift({
+                id: Date.now(),
+                title: "Tyutor Xəbərdarlığı",
+                body: `Hörmətli ${studentName}, dərs davamiyyətinizdə qayıb limitinə yaxınlaşırsınız. Dərslərdə iştirak etməyiniz xahiş olunur.`,
+                date: "İndi",
+                read: false
+            });
+            window.renderNotifications();
+            window.showToast("Bildiriş Göndərildi", `${studentName} adlı tələbəyə tyutor xəbərdarlığı çatdırıldı.`);
+            window.syncToCloud();
+        };
+
+        window.resolveAppeal = function(index, decision) {
+            if (window.appealList[index]) {
+                window.appealList[index].status = decision;
+                window.notificationsList.unshift({
+                    id: Date.now(),
+                    title: "Apellyasiya Qərarı",
+                    body: `${window.appealList[index].course} üzrə müraciətinizə baxıldı: ${decision}`,
+                    date: "İndi",
+                    read: false
+                });
+                window.renderRbacTabContent('dekan_appeals');
+                window.renderNotifications();
+                window.showToast("Qərar Təsdiqləndi", `Apellyasiya statusu "${decision}" olaraq yeniləndi.`);
+                window.syncToCloud();
+            }
+        };
+
+        window.handleRectorAnnouncement = function(e) {
+            e.preventDefault();
+            const title = document.getElementById('rektorOrderTitle').value.trim();
+            const body = document.getElementById('rektorOrderBody').value.trim();
+            window.notificationsList.unshift({
+                id: Date.now(),
+                title: `👑 REKTORLUQ: ${title}`,
+                body: body,
+                date: "İndi",
+                read: false
+            });
+            document.getElementById('rektorOrderTitle').value = '';
+            document.getElementById('rektorOrderBody').value = '';
+            window.renderNotifications();
+            window.showToast("Rəsmi Əmr Yayımlandı!", "Bütün tələbə və müəllimlərin portalına canlı bildiriş göndərildi.");
+            window.syncToCloud();
+        };
+
         window.handleLogout = function() {
             window.currentUserRole = null;
+            window.activeStaffObj = null;
             document.getElementById('loginScreen').classList.remove('hidden');
             document.getElementById('appWorkspace').classList.add('hidden');
         };
@@ -1378,7 +1904,7 @@
                 if (typeof window.renderStudentPdfs === 'function') window.renderStudentPdfs();
                 if (typeof window.renderStudentQuizzes === 'function') window.renderStudentQuizzes();
                 if (typeof window.renderStudentFeedback === 'function') window.renderStudentFeedback();
-            } else if (window.currentUserRole === 'teacher') {
+            } else if (window.staffAccounts[window.currentUserRole]) {
                 if (typeof window.renderTeacherJournal === 'function') window.renderTeacherJournal();
                 if (typeof window.renderTeacherKollokviumTable === 'function') window.renderTeacherKollokviumTable();
                 if (typeof window.renderTeacherSerbestIs === 'function') window.renderTeacherSerbestIs();
@@ -2191,7 +2717,6 @@
             } catch(e){}
 
             window.setupUniversalSSE();
-            window.quickFillStudent('Kərimov Tuncay');
         });
     </script>
 </body>
